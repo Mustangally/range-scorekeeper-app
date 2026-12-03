@@ -1,5 +1,13 @@
 # Changelog
 
+## v5.1: Match library, Progressive Hit Scoring name, louder alarm
+
+- Match library: save the current match (stages, and optionally shooters) under a name and load it later. Loading into an empty match fills it in; otherwise choose add or replace.
+- Saved matches can be exported and imported on their own, or as a whole match library, from the Match library list and the Data tab. Name conflicts ask whether to update, keep both, or skip. Everything exports and imports include the match library.
+- The existing drill library is now labelled Stage library.
+- Cadre scoring renamed Progressive Hit Scoring (PHS) everywhere it appears. Saved data is unaffected.
+- Countdown timer alarm is now a 2,500 Hz tone at much higher volume, in line with common shot timers, still with vibration.
+
 ## v5.0: Countdown timer and entry validation (from the updated working copy)
 
 - Stage time-limit countdown timer with alarm, test-alarm button, large display, and persistence across page reloads.
