@@ -56,7 +56,7 @@ const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
 const today=()=>new Date().toISOString().slice(0,10);
 const byDate=(a,b)=>a.d<b.d?-1:a.d>b.d?1:0;
 const FN={s:'subpar',m:'misses',x:'extra shots',f:'time floor',l:'time limit',t:'time'};
-const stDesc=s=>{const off=Object.keys(s.off||{}).filter(k=>s.off[k]);return[s.rounds&&s.rounds+' max rounds',s.targets&&s.targets+' targets/hits',s.limit&&'limit '+fmtT(s.limit),s.floor&&'floor '+fmtT(s.floor),s.count=='all'?'all runs combined':s.count=='last'?'last run counts':'',off.length?'not scored: '+off.map(k=>FN[k]).join(', '):'',(s.omitRuns||[]).length?'omitted runs: '+s.omitRuns.map(k=>k+1).join(','):'',s.note].filter(Boolean).join(', ')};
+const stDesc=s=>{const o=s.off||{},sc=['hits',!o.t&&'time',!o.s&&'subpar',!o.m&&'misses',(+s.rounds&&!o.x)&&'extra shots',(+s.floor&&!o.f&&!o.t)&&'time floor',(+s.limit&&!o.l)&&'time limit'].filter(Boolean);return[s.rounds&&s.rounds+' max rounds',s.targets&&s.targets+' targets/hits',(s.limit&&!o.l)&&'limit '+fmtT(s.limit),(s.floor&&!o.f&&!o.t)&&'floor '+fmtT(s.floor),s.count=='all'?'all runs combined':s.count=='last'?'last run counts':'','scored: '+sc.join(', '),(s.omitRuns||[]).length?'omitted runs: '+s.omitRuns.map(k=>k+1).join(','):'',s.note].filter(Boolean).join(', ')};
 
 const runsOf=(sid,hid)=>{const v=(S.runs[sid]||{})[hid];return Array.isArray(v)?v:(v?[v]:[])};
 function calcRun(st,r){
@@ -261,30 +261,45 @@ function vGuide(){
   +sec('5. Anti-gaming checklist',`<ul><li>Round counts are fixed and every target must be engaged.</li><li>Extra shot and miss penalties are on for close stages. Spraying at a hard target doesn't work, since a miss costs you the points you didn't earn plus the penalty.</li><li>Floor and time cap are set where needed.</li><li>Scored runs are declared in advance: how many, and which one counts.</li></ul>`)
   +sec('6. Set up the match in the app',`<ol><li><b>Setup tab:</b> add the shooters.</li><li><b>Add each stage</b> with its fields and scored factors. Factors start unticked (except Time), so tick the ones you want. A time limit, floor, or max round count does nothing unless its factor is ticked.</li><li><b>Library:</b> new stages save to the library by default, so you can add the same drill to a later match. You can edit stages and library drills at any time.</li><li><b>Share the match:</b> Copy for Discord or Download text file sends shooters an outline of the drills and scoring.</li><li><b>Time entry:</b> type seconds (95) or minutes:seconds (1:35.5). In the time limit and floor fields, a plain 30 means 30 seconds.</li></ol>`)
   +sec('7. Run the match',`<ol><li><b>Score tab:</b> pick a stage and enter each shooter's hits and time. Warnings flag extra shots, missing rounds, and over-limit times.</li><li><b>Extra runs:</b> when everyone has finished a run, tap Start next run. It applies to all shooters and never starts on its own. The run buttons at the top let you go back.</li><li><b>Flawed drill?</b> Omit the run, or the whole drill, from the day total.</li><li><b>Keep standings quiet.</b> Don't post standings or running totals during the day.</li></ol>`)
-  +sec('8. After the match',`<ol><li><b>Post results in order:</b> individual drill results first (HF and stage score for each drill), then the day total after the final stage is scored. The app keeps the day total hidden until you tap Reveal day total.</li><li><b>Save to log</b> records each shooter's counted run by drill: shooter, date, and raw HF. Omitted drills aren't saved.</li><li><b>Export</b> from Results or Log: Copy for Discord, Copy as CSV, or Download Excel file. Exports include the drill name, parameters, notes, and penalties applied.</li><li><b>Start new match</b> clears shooters, stages, and scores. The library and drill log stay.</li><li><b>Back up regularly.</b> The Data tab exports and imports your setup, library, and history. Data lives on this phone only, so a cleared browser can wipe it.</li></ol><p><b>Tracking over time.</b> Raw HF is the number to track. Stage scores (the 0-100 percentages) only compare shooters on the same day. When you repeat a drill, compare against your own previous HF. The Log tab matches drills by name, so keep names identical.</p><p>The day total is optional bragging rights. The drill log is what matters.</p>`)
+  +sec('8. After the match',`<ol><li><b>Post results in order:</b> individual drill results first (HF and stage score for each drill), then the day total after the final stage is scored. The app keeps the day total hidden until you tap Reveal day total.</li><li><b>Save to log</b> records each shooter's counted run by drill: shooter, date, and raw HF. Omitted drills aren't saved.</li><li><b>Export</b> from Results or Log: Copy for Discord, Copy as CSV, or Download Excel file. Exports include the drill name, parameters, notes, and penalties applied.</li><li><b>Start new match</b> clears shooters, stages, and scores. The library and drill log stay.</li><li><b>Back up regularly.</b> The Data tab exports and imports your setup, library, and history, and Download next to Everything saves a full backup you can keep in Google Drive. Data lives on this phone only, so a cleared browser can wipe it.</li></ol><p><b>Tracking over time.</b> Raw HF is the number to track. Stage scores (the 0-100 percentages) only compare shooters on the same day. When you repeat a drill, compare against your own previous HF. The Log tab matches drills by name, so keep names identical.</p><p>The day total is optional bragging rights. The drill log is what matters.</p>`)
 }
 /* DATA */
 function pack(kind){const d={setup:{shooters:S.shooters,stages:S.stages},lib:{lib:S.lib},log:{log:S.log},all:S};return JSON.stringify({app:'rds',v:1,kind,data:d[kind]},null,1)}
 function exp(kind,mode){const j=pack(kind);S.lastExport=today();save();mode=='copy'?copyText(j):dl('rds-'+kind+'-'+today()+'.json',j,'application/json')}
 function mergeMatch(d,done){
-  const sm={},hm={},jobs=[],K=['a','s','m','x','t'];
+  const sm={},hm={},jobs=[],K=['a','s','m','x','t'],stg=[...(d.stages||[])];
   const blank=r=>!r||K.every(k=>r[k]===undefined||r[k]==='');
   const norm=r=>K.map(k=>k=='t'?parseT(r&&r[k]):+(r&&r[k])||0).join('|');
-  (d.stages||[]).forEach(is=>{let st=S.stages.find(s=>s.name==is.name);if(!st){st={...is,id:uid(),omitRuns:[...(is.omitRuns||[])],nruns:1};S.stages.push(st)}sm[is.id]=st});
-  (d.shooters||[]).forEach(is=>{let sh=S.shooters.find(s=>s.name==is.name);if(!sh){sh={id:uid(),name:is.name};S.shooters.push(sh)}hm[is.id]=sh});
-  Object.keys(d.runs||{}).forEach(sid=>{const st=sm[sid];if(!st)return;Object.keys(d.runs[sid]).forEach(hid=>{const sh=hm[hid];if(!sh)return;
-    const v=d.runs[sid][hid],inc=Array.isArray(v)?v:[v];
-    S.runs[st.id]=S.runs[st.id]||{};
-    const loc=S.runs[st.id][sh.id]=runsOf(st.id,sh.id).slice(),had=loc.some(r=>!blank(r));
-    inc.forEach((r,i)=>{if(blank(r))return;
-      if(!had){loc[i]=r;return}
-      const j=loc.findIndex(l=>!blank(l)&&norm(l)==norm(r));
-      if(j<0)loc.push(r);else jobs.push({st,sh,r,j,loc})});
-    st.nruns=Math.max(st.nruns||1,loc.length)})});
-  S.saved=false;
+  const key=s=>stDesc({...s,omitRuns:[]});
   const next=()=>{const jb=jobs.shift();if(!jb){save();render();if(done)done();return}
     choose(jb.sh.name+' / '+jb.st.name+': an imported run has the same scores as run '+(jb.j+1)+' ('+K.map(k=>k+' '+(jb.r[k]||0)).join(', ')+'). Merge it into the existing run, add it as a separate run, or drop it?',['Merge into existing','Add as separate run','Drop imported run'],i=>{if(i==1){jb.loc.push(jb.r);jb.st.nruns=Math.max(jb.st.nruns||1,jb.loc.length)}next()})};
-  next();
+  const runs=()=>{
+    (d.shooters||[]).forEach(is=>{let sh=S.shooters.find(s=>s.name==is.name);if(!sh){sh={id:uid(),name:is.name};S.shooters.push(sh)}hm[is.id]=sh});
+    Object.keys(d.runs||{}).forEach(sid=>{const st=sm[sid];if(!st)return;Object.keys(d.runs[sid]).forEach(hid=>{const sh=hm[hid];if(!sh)return;
+      const v=d.runs[sid][hid],inc=Array.isArray(v)?v:[v];
+      S.runs[st.id]=S.runs[st.id]||{};
+      const loc=S.runs[st.id][sh.id]=runsOf(st.id,sh.id).slice(),had=loc.some(r=>!blank(r));
+      inc.forEach((r,i)=>{if(blank(r))return;
+        if(!had){loc[i]=r;return}
+        const j=loc.findIndex(l=>!blank(l)&&norm(l)==norm(r));
+        if(j<0)loc.push(r);else jobs.push({st,sh,r,j,loc})});
+      st.nruns=Math.max(st.nruns||1,loc.length)})});
+    S.saved=false;next();
+  };
+  const stage=()=>{
+    const is=stg.shift();if(!is)return runs();
+    const e=S.stages.find(s=>s.name==is.name);
+    if(!e){const st={...is,id:uid(),omitRuns:[...(is.omitRuns||[])],nruns:1};S.stages.push(st);sm[is.id]=st;return stage()}
+    if(key(e)==key(is)){sm[is.id]=e;return stage()}
+    const dup=S.stages.find(s=>s.name==is.name+' (imported)'&&key(s)==key(is));
+    if(dup){sm[is.id]=dup;return stage()}
+    choose('"'+is.name+'" has different settings in the imported match.\nYours: '+(key(e)||'no settings')+'\nImported: '+(key(is)||'no settings'),['Keep mine','Use imported','Keep both'],i=>{
+      if(i==0)sm[is.id]=e;
+      else if(i==1){Object.assign(e,{...is,id:e.id,nruns:e.nruns,omit:e.omit,omitRuns:e.omitRuns});sm[is.id]=e}
+      else{const st={...is,id:uid(),name:is.name+' (imported)',omitRuns:[...(is.omitRuns||[])],nruns:1};S.stages.push(st);sm[is.id]=st}
+      stage()});
+  };
+  stage();
 }
 function imp(txt){
   let o;try{o=JSON.parse(txt)}catch(e){return msg('Not a valid backup')}
@@ -313,13 +328,13 @@ function mergeLib(a,done){
   };
   next();
 }
-function mergeLog(a){(a||[]).forEach(e=>{if(!S.log.some(l=>l.d==e.d&&l.m==e.m&&l.st==e.st&&l.sh==e.sh))S.log.push(e)})}
+function mergeLog(a){(a||[]).forEach(e=>{if(!S.log.some(l=>l.d==e.d&&l.st==e.st&&l.sh==e.sh&&(l.m==e.m||Math.abs((l.hf||0)-(e.hf||0))<0.0005)))S.log.push(e)})}
 function impFile(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>imp(r.result);r.readAsText(f)}
 function vData(){
-  const row=(k,l)=>`<div class="item"><span>${l}</span><span class="row"><button class="b g sm" onclick="exp('${k}','copy')">Copy</button><button class="b g sm" onclick="exp('${k}','file')">Download</button></span></div>`;
-  return `<h2>Backup and share</h2><p class="s">Exports are JSON files. Send one to a friend to share a setup or drill library, or keep one as a backup.</p>
+  const row=(k,l)=>`<div class="item" style="flex-wrap:wrap"><span>${l}</span><span class="row"><button class="b g sm" onclick="exp('${k}','copy')">Copy</button><button class="b g sm" onclick="exp('${k}','file')">Download</button></span></div>`;
+  return `<h2>Backup and share</h2><p class="s">Exports are JSON files. Download next to Everything saves a full backup, so keep that file somewhere safe, like Google Drive. Copy or Download on any item also works for sending it to a friend.</p>
   <div class="card">${row('setup','Match setup (shooters, drills)')}${row('lib','Drill library')}${row('log','Score history')}${row('all','Everything, including current scores')}</div>
-  <h2>Import</h2><p class="s">Choose a saved file or paste its text. Your drill library and score history are never replaced. Imported drills and results are merged in, and anything already in the log is skipped. If you already have a drill with the same name but different settings, you're asked whether to update it, keep both, or skip it. When you import Match setup or Everything, you choose to merge it into the current match (runs are compared, and identical ones are confirmed with you) or replace the current match.</p>
+  <h2>Import</h2><p class="s">Choose a saved file or paste its text. Your drill library and score history are never replaced. Imported drills and results are merged in, and anything already in the log is skipped. If you already have a drill with the same name but different settings, you're asked whether to update it, keep both, or skip it. When you import Match setup or Everything, you choose to merge it into the current match (runs are compared, and identical ones are confirmed with you) or replace the current match. During a merge, drills with the same name but different settings ask which settings to keep.</p>
   <input type="file" accept=".json,application/json" onchange="impFile(this)"><textarea id="imp" placeholder="Paste backup text here" style="margin-top:8px"></textarea>
   <div class="row" style="margin-top:8px"><button class="b" onclick="imp($('#imp').value)">Import</button><span id="st" class="hd"></span></div>
   <h2>Storage</h2><p class="s">${P?'This browser has marked the data as persistent. ':'The browser has not marked this data as persistent. '}It is still lost if you clear site data or uninstall Chrome, so export your history now and then.${S.lastExport?' Last export: '+S.lastExport+'.':' You have not exported yet.'}</p>`;

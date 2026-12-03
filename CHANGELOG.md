@@ -1,5 +1,11 @@
 # Changelog
 
+## v4.1: Scored-only info lines and settings-conflict prompts
+
+- Drill info lines list only what is scored, not what is switched off.
+- During a match merge, a drill with the same name but different settings asks whether to keep yours, use the imported settings, or keep both.
+- History import skips duplicates even when two phones saved the same result under different match labels.
+
 ## v4.0: Scoring rule changes and match-day merging
 
 - Removed the over-limit time penalty. A time limit now scores a run's time as the limit, and targets not hit by the limit count as misses.
