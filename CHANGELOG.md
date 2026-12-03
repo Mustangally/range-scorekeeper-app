@@ -1,5 +1,11 @@
 # Changelog
 
+## v4.2: Cadre scoring; version label added
+
+- Cadre scoring option per stage: 4 points possible per target; first-round hit 3, second-round 2, third-round 1, optional follow-up +1; shots after the time limit score 0; time does not otherwise count.
+- Version label added to the page title and heading.
+- A microphone shot timer was tried during this period and removed before this release.
+
 ## v4.1: Scored-only info lines and settings-conflict prompts
 
 - Drill info lines list only what is scored, not what is switched off.
