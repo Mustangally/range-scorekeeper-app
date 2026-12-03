@@ -10,29 +10,30 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
 main{max-width:640px;margin:0 auto;padding:12px 14px 40px}
-h1{font-size:1.35rem;margin:8px 0 2px;letter-spacing:-.01em}
-h2{font-size:1.05rem;margin:22px 0 8px}
+h1{font-size:1.35rem;margin:8px 0 2px}h2{font-size:1.05rem;margin:22px 0 8px}
 p.s{color:var(--mute);margin:0 0 10px;font-size:.92rem}
-nav{display:flex;gap:6px;margin:12px 0;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:6px 0;z-index:2}
-nav button{flex:1;padding:10px 4px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;font:inherit;font-weight:600}
-nav button.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+nav{display:flex;gap:5px;margin:12px 0;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:6px 0;z-index:2}
+nav button{flex:1;padding:10px 2px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;font:inherit;font-size:.8rem;font-weight:600}
+nav button.on,.chip.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.chip{padding:8px 14px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;font:inherit;font-weight:600}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0}
 .row{display:flex;gap:8px;align-items:center}
 input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px;min-width:0;width:100%}
 button.b{padding:10px 14px;border:0;border-radius:8px;background:var(--acc);color:var(--accink);font:inherit;font-weight:600;white-space:nowrap}
 button.g{background:none;border:1px solid var(--line);color:var(--ink)}
+button.sm{padding:6px 10px;font-size:.85rem}
 button.x{background:none;border:0;color:var(--bad);font-size:1.3rem;padding:2px 8px}
-.item{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border:0}
-.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
-.g4 label{font-size:.78rem;color:var(--mute);display:block}
+.g4{display:grid;gap:6px;margin-top:8px}.g4 label{font-size:.78rem;color:var(--mute);display:block}
+.ck{display:flex;gap:8px;align-items:center;margin:4px 0;font-size:.95rem}.ck input{width:auto}
 .hf{margin-top:8px;font-weight:600}
 .res{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:4px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.93rem}
 .res:last-child{border:0}.res b{font-size:1.05rem}
-.hd{color:var(--mute);font-size:.8rem}
-.win{color:var(--acc);font-weight:700}
-.bad{color:var(--bad)}
+.hd{color:var(--mute);font-size:.8rem}.win{color:var(--acc);font-weight:700}.bad{color:var(--bad)}
 textarea{height:140px;font-family:ui-monospace,Menlo,monospace;font-size:.82rem}
+ol,ul{padding-left:20px;margin:6px 0 10px}li{margin:5px 0}summary{cursor:pointer;padding:4px 0}
+table{width:100%;border-collapse:collapse;font-size:.88rem;margin:6px 0}td,th{border-bottom:1px solid var(--line);padding:4px;text-align:left}
 </style></head><body><main>
 <h1>Range Day Scorekeeper</h1>
 <p class="s">Hit Factor scoring. Points ÷ time, scored as a percentage of each stage winner.</p>
@@ -40,168 +41,264 @@ textarea{height:140px;font-family:ui-monospace,Menlo,monospace;font-size:.82rem}
 </main>
 <script>
 const $=s=>document.querySelector(s);
-let S={shooters:[],stages:[],runs:{},revealed:false,log:[],lib:[]};
+const BLANK=()=>({shooters:[],stages:[],runs:{},revealed:false,log:[],lib:[],saved:false,mid:null});
+let S=BLANK();
 try{const r=localStorage.getItem('rds');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 const save=()=>{try{localStorage.setItem('rds',JSON.stringify(S))}catch(e){}};
-let tab='Setup',cur=null;
+let tab='Setup',cur=null,ed=null,cr={},P=null;
+try{navigator.storage.persist().then(g=>{P=g})}catch(e){}
 const uid=()=>Math.random().toString(36).slice(2,8);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const f2=n=>n.toFixed(2);
 function parseT(v){v=String(v??'').trim();if(!v)return 0;if(v.includes(':')){const p=v.split(':');return(parseFloat(p[0])||0)*60+(parseFloat(p[1])||0)}return parseFloat(v)||0}
 const fmtT=t=>t>=60?Math.floor(t/60)+':'+(t%60<10?'0':'')+(t%60).toFixed(2):f2(t)+'s';
+const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+const today=()=>new Date().toISOString().slice(0,10);
+const byDate=(a,b)=>a.d<b.d?-1:a.d>b.d?1:0;
+const FN={s:'subpar',m:'misses',x:'extra shots',f:'time floor',l:'limit penalty'};
+const stDesc=s=>{const off=Object.keys(s.off||{}).filter(k=>s.off[k]);return[s.rounds&&s.rounds+' max rounds',s.targets&&s.targets+' targets/hits',s.limit&&'limit '+fmtT(s.limit)+' (+'+(s.pen??25)+'% over)',s.floor&&'floor '+fmtT(s.floor),s.count=='all'?'all runs combined':s.count=='last'?'last run counts':'',off.length?'not scored: '+off.map(k=>FN[k]).join(', '):'',(s.omitRuns||[]).length?'omitted runs: '+s.omitRuns.map(k=>k+1).join(','):'',s.note].filter(Boolean).join(', ')};
 
 const runsOf=(sid,hid)=>{const v=(S.runs[sid]||{})[hid];return Array.isArray(v)?v:(v?[v]:[])};
-const nr=(st,sh)=>Math.max(1,st.nruns||1,runsOf(st.id,sh.id).length);
-function calc(st,sh){
-  const ok=runsOf(st.id,sh.id).map((r,i)=>{const c=calcRun(st,r);return c&&{...c,run:i+1}}).filter(Boolean);
-  if(!ok.length)return null;
-  if(st.count=='all'){const pts=ok.reduce((s,c)=>s+c.pts,0),t=ok.reduce((s,c)=>s+c.t,0);return{pts,t,hf:pts/t,pen:ok.reduce((s,c)=>s+c.pen,0),run:'all'}}
-  return st.count=='last'?ok[ok.length-1]:ok.reduce((b,c)=>c.hf>b.hf?c:b);
-}
 function calcRun(st,r){
-  const raw=parseT(r&&r.t);
-  if(!r||!(raw>0))return null;
-  const pts=Math.max(0,5*(+r.a||0)+2*(+r.s||0)-5*(+r.m||0)-5*((+st.rounds&&+r.x)||0));
-  let t=Math.max(raw,+st.floor||0),pen=0;
-  if(+st.limit&&raw>st.limit){pen=st.limit*((st.pen??25)/100);t+=pen}
-  return{pts,t,hf:pts/t,pen,raw};
+  const raw=parseT(r&&r.t);if(!(raw>0))return null;
+  const o=st.off||{},A=+r.a||0,Sb=o.s?0:+r.s||0,M=o.m?0:+r.m||0,X=(+st.rounds&&!o.x)?+r.x||0:0;
+  const pts=Math.max(0,5*A+2*Sb-5*M-5*X);
+  let t=o.f?raw:Math.max(raw,+st.floor||0),pen=0;
+  if(+st.limit&&!o.l&&raw>st.limit){pen=st.limit*((st.pen??25)/100);t+=pen}
+  const pn=[M&&M+' miss'+(M>1?'es':'')+' \u2212'+5*M+' pts',X&&X+' extra shot'+(X>1?'s':'')+' \u2212'+5*X+' pts',pen&&'over limit +'+f2(pen)+'s',(!o.f&&+st.floor&&raw<st.floor)&&'time floor applied'].filter(Boolean).join('; ');
+  return{pts,t,hf:pts/t,pen,raw,pn};
+}
+function calc(st,sh){
+  const om=st.omitRuns||[];
+  const ok=runsOf(st.id,sh.id).map((r,i)=>om.includes(i)?null:calcRun(st,r)).map((c,i)=>c&&{...c,run:i+1}).filter(Boolean);
+  if(!ok.length)return null;
+  if(st.count=='all'){const pts=ok.reduce((s,c)=>s+c.pts,0),t=ok.reduce((s,c)=>s+c.t,0);return{pts,t,hf:pts/t,pen:ok.reduce((s,c)=>s+c.pen,0),run:'all',pn:ok.length>1?ok.map(c=>c.pn&&'R'+c.run+' '+c.pn).filter(Boolean).join(' | '):ok[0].pn}}
+  return st.count=='last'?ok[ok.length-1]:ok.reduce((b,c)=>c.hf>b.hf?c:b);
 }
 function stageScores(st){
   const c=S.shooters.map(sh=>({sh,c:calc(st,sh)}));
   const w=Math.max(0,...c.map(x=>x.c?x.c.hf:0));
   return c.map(x=>({...x,score:x.c&&w>0?100*x.c.hf/w:0})).sort((a,b)=>b.score-a.score);
 }
-function totals(){
-  const t={};S.shooters.forEach(s=>t[s.id]=0);
-  S.stages.forEach(st=>stageScores(st).forEach(x=>t[x.sh.id]+=x.score));
-  return t;
-}
+function totals(){const t={};S.shooters.forEach(s=>t[s.id]=0);S.stages.filter(s=>!s.omit).forEach(st=>stageScores(st).forEach(x=>t[x.sh.id]+=x.score));return t}
 
-function nav(){
-  $('#nav').innerHTML=['Setup','Score','Results','Log'].map(t=>`<button class="${t==tab?'on':''}" onclick="go('${t}')">${t}</button>`).join('');
-}
+function nav(){$('#nav').innerHTML=['Setup','Score','Results','Log','Data','Guide'].map(t=>`<button class="${t==tab?'on':''}" onclick="go('${t}')">${t}</button>`).join('')}
 function go(t){tab=t;render()}
+function render(){nav();$('#v').innerHTML={Setup:vSetup,Score:vScore,Results:vResults,Log:vLog,Data:vData,Guide:vGuide}[tab]()}
+function msg(t){const e=$('#st');if(e){e.textContent=t;setTimeout(()=>{e.textContent=''},2500)}}
+function ask(t,fn){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9';d.innerHTML='<div class="card" style="max-width:360px;margin:0"><p style="margin:0 0 12px">'+esc(t)+'</p><div class="row"><button class="b" id="yes">Yes, continue</button><button class="b g" id="no">Cancel</button></div></div>';document.body.appendChild(d);$('#yes').onclick=()=>{d.remove();fn()};$('#no').onclick=()=>d.remove()}
+async function copyText(t){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}msg('Copied')}
+function dl(name,text,mime='text/csv'){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;document.body.appendChild(a);a.click();a.remove();msg('Downloaded')}catch(e){msg('Download failed. Use Copy.')}}
 
-function render(){
-  nav();
-  $('#v').innerHTML={Setup:vSetup,Score:vScore,Results:vResults,Log:vLog}[tab]();
-}
-
+/* SETUP */
 function vSetup(){
+  const e=ed?(ed.kind=='lib'?S.lib:S.stages).find(x=>x.id==ed.id):null,o=(e&&e.off)||{},V=k=>e&&e[k]?esc(e[k]):'';
+  const ck=(id,l,on)=>`<label class="ck"><input type="checkbox" id="${id}" ${e&&on?'checked':''}> ${l}</label>`;
+  const sel=v=>e&&e.count==v?'selected':'';
   return `<h2>Shooters</h2>
   <div class="row"><input id="sn" placeholder="Name"><button class="b" onclick="addSh()">Add shooter</button></div>
   <div class="card">${S.shooters.length?S.shooters.map(s=>`<div class="item">${esc(s.name)}<button class="x" aria-label="Remove ${esc(s.name)}" onclick="delSh('${s.id}')">×</button></div>`).join(''):'<span class="hd">No shooters yet. Add everyone shooting today.</span>'}</div>
-  <h2>Stages</h2>
-  <p class="s">Everything except the name is optional. Floor: runs faster than this score as the floor. Time limit: runs over it get a penalty added to their time, 25% of the limit by default (a 30s limit adds 7.5s, a 3:00 limit adds 45s). Enter times as seconds or m:ss.</p>
-  <input id="tn" placeholder="Drill name">
-  <div class="g4"><div><label for="tr">Max rounds</label><input id="tr" inputmode="numeric"></div><div><label for="tt">Targets</label><input id="tt" inputmode="numeric"></div><div><label for="tl">Time limit</label><input id="tl" inputmode="text" placeholder="m:ss"></div><div><label for="tf">Floor</label><input id="tf" inputmode="text" placeholder="m:ss"></div></div>
-  <div class="g4" style="grid-template-columns:1fr 1fr"><div><label for="tp">Penalty % of limit</label><input id="tp" inputmode="decimal" placeholder="25"></div><div><label for="tco">If a shooter has several runs</label><select id="tco"><option value="best">Best run counts</option><option value="last">Last run counts</option><option value="all">All runs combined</option></select></div></div>
-  <input id="tnote" placeholder="Notes (distance, position, start)" style="margin-top:8px">
-  <label class="hd" style="display:block;margin-top:8px"><input type="checkbox" id="tsv" checked style="width:auto"> Save to library</label>
-  <div style="margin-top:8px"><button class="b" onclick="addSt()">Add stage</button></div>
-  <div class="card">${S.stages.length?S.stages.map(s=>`<div class="item"><span>${esc(s.name)}<br><span class="hd">${esc(stDesc(s))}</span></span><span><button class="b g" onclick="toLib('${s.id}')">Save to library</button><button class="x" aria-label="Remove ${esc(s.name)}" onclick="delSt('${s.id}')">×</button></span></div>`).join(''):'<span class="hd">No stages yet. Add the drills for today.</span>'}</div>
+  <h2>${e?'Edit '+(ed.kind=='lib'?'library drill':'stage'):'Stages'}</h2>
+  <p class="s">Hits and time always count. Everything else is optional: leave a field blank, and tick only the factors you want scored. For time limit and floor, a plain number is seconds (30 = 30 seconds) and m:ss is minutes and seconds (1:30 = 1 minute 30 seconds).</p>
+  <input id="tn" placeholder="Drill name" value="${V('name')}">
+  <div class="g4" style="grid-template-columns:repeat(4,1fr)"><div><label for="tr">Max rounds</label><input id="tr" inputmode="numeric" value="${V('rounds')}"></div><div><label for="tt">Targets/Hits</label><input id="tt" inputmode="numeric" value="${V('targets')}"></div><div><label for="tl">Time limit</label><input id="tl" placeholder="m:ss" value="${V('limit')}"></div><div><label for="tf">Floor</label><input id="tf" placeholder="m:ss" value="${V('floor')}"></div></div>
+  <div class="g4" style="grid-template-columns:1fr 1fr"><div><label for="tp">Penalty % of limit (default 25)</label><input id="tp" inputmode="decimal" value="${e&&e.pen!=null?e.pen:''}"></div><div><label for="tco">If a shooter has several runs</label><select id="tco"><option value="best" ${sel('best')}>Best run counts</option><option value="last" ${sel('last')}>Last run counts</option><option value="all" ${sel('all')}>All runs combined</option></select></div></div>
+  <div class="card"><div class="hd">Scored factors</div>${ck('fs','Subpar hits (2 pts)',!o.s)}${ck('fm','Misses (\u22125 each)',!o.m)}${ck('fx','Extra shots over max rounds (\u22125 each)',!o.x)}${ck('ff','Time floor',!o.f)}${ck('fl','Over-limit time penalty',!o.l)}</div>
+  <input id="tnote" placeholder="Notes (distance, position, start)" value="${V('note')}">
+  ${!e||ed.kind=='stage'?'<label class="ck"><input type="checkbox" id="tsv" checked> Save to library</label>':''}
+  <div class="row" style="margin-top:8px"><button class="b" onclick="saveSt()">${e?'Save changes':'Add stage'}</button>${e?'<button class="b g" onclick="ed=null;render()">Cancel</button>':''}</div>
+  <div class="card">${S.stages.length?S.stages.map(s=>`<div class="item"><span>${esc(s.name)}<br><span class="hd">${esc(stDesc(s))}</span></span><span class="row"><button class="b g sm" onclick="editIt('stage','${s.id}')">Edit</button><button class="b g sm" onclick="toLib('${s.id}')">To library</button><button class="x" aria-label="Remove ${esc(s.name)}" onclick="delSt('${s.id}')">×</button></span></div>`).join(''):'<span class="hd">No stages yet. Add the drills for today.</span>'}</div>
+  <h2>Share the match</h2><p class="s">A plain-text outline of the drills and scoring to send to shooters. Discord caps messages at 2,000 characters, so use the text file for long matches.</p>
+  <div class="row" style="flex-wrap:wrap"><button class="b g" onclick="shareOutline('copy')">Copy for Discord</button><button class="b g" onclick="shareOutline('file')">Download text file</button><span id="st" class="hd"></span></div>
+  ${S.stages.length?`<details style="margin-top:8px"><summary class="hd">Preview outline</summary><textarea readonly aria-label="Match outline preview">${esc(outline())}</textarea></details>`:''}
   <h2>Library</h2><p class="s">Saved drills. Add one to this match without rebuilding it.</p>
-  <div class="card">${S.lib.length?S.lib.map(s=>`<div class="item"><span>${esc(s.name)}<br><span class="hd">${esc(stDesc(s))}</span></span><span><button class="b g" onclick="useLib('${s.id}')">Add</button><button class="x" aria-label="Delete ${esc(s.name)} from library" onclick="delLib('${s.id}')">×</button></span></div>`).join(''):'<span class="hd">No saved drills yet. New stages save here by default.</span>'}</div>`;
+  <div class="card">${S.lib.length?S.lib.map(s=>`<div class="item"><span>${esc(s.name)}<br><span class="hd">${esc(stDesc(s))}</span></span><span class="row"><button class="b g sm" onclick="editIt('lib','${s.id}')">Edit</button><button class="b sm" onclick="useLib('${s.id}')">Add</button><button class="x" aria-label="Delete ${esc(s.name)} from library" onclick="delLib('${s.id}')">×</button></span></div>`).join(''):'<span class="hd">No saved drills yet. New stages save here by default.</span>'}</div>`;
 }
+function outline(){
+  let o='**Match Outline** ('+today()+')\n';
+  if(S.shooters.length)o+='Shooters: '+S.shooters.map(s=>s.name).join(', ')+'\n';
+  o+='\n**How scoring works**\nHit Factor (HF) = points ÷ time. Stage score = 100 × (your HF ÷ the stage winner\u2019s HF). Day total = sum of stage scores.\n';
+  S.stages.forEach((st,i)=>{
+    const f=st.off||{},L=[];
+    L.push('Points: A = 5'+(f.s?'':', subpar = 2')+(f.m?'':', miss = −5 (unengaged targets count as misses)')+(+st.rounds&&!f.x?', each shot over '+st.rounds+' rounds = −5':''));
+    if(+st.rounds)L.push('Max rounds: '+st.rounds);
+    if(+st.targets)L.push('Targets/hits: '+st.targets);
+    if(+st.limit)L.push('Time limit: '+fmtT(st.limit)+(f.l?'':'. Going over adds '+(st.pen??25)+'% of the limit to your time'));
+    if(+st.floor&&!f.f)L.push('Time floor: '+fmtT(st.floor)+'. Faster times score as the floor');
+    if(st.count=='all'||st.count=='last'||(st.nruns||1)>1)L.push('Multiple runs: '+(st.count=='all'?'all runs combined':st.count=='last'?'last run counts':'best run counts'));
+    if(st.note)L.push('Notes: '+st.note);
+    o+='\n**'+(i+1)+'. '+st.name+'**'+(st.omit?' (not counted toward the day total)':'')+'\n'+L.map(l=>'- '+l).join('\n')+'\n';
+  });
+  return o;
+}
+function shareOutline(mode){if(!S.stages.length)return msg('Add stages first');const t=outline();mode=='copy'?copyText(t):dl('match-outline-'+today()+'.txt',t,'text/plain')}
 function addSh(){const n=$('#sn').value.trim();if(!n)return;S.shooters.push({id:uid(),name:n});save();render()}
-function ask(t,fn){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9';d.innerHTML='<div class="card" style="max-width:360px;margin:0"><p style="margin:0 0 12px">'+esc(t)+'</p><div class="row"><button class="b" id="yes">Yes, continue</button><button class="b g" id="no">Cancel</button></div></div>';document.body.appendChild(d);$('#yes').onclick=()=>{d.remove();fn()};$('#no').onclick=()=>d.remove()}
 function delSh(id){ask('Remove this shooter and their runs?',()=>{S.shooters=S.shooters.filter(s=>s.id!=id);save();render()})}
-const stDesc=s=>[s.rounds&&s.rounds+' rounds',s.targets&&s.targets+' targets',s.limit&&'limit '+fmtT(s.limit)+' (+'+(s.pen??25)+'% over)',s.floor&&'floor '+fmtT(s.floor),s.count=='all'?'all runs combined':s.count=='last'?'last run counts':'',s.note].filter(Boolean).join(', ');
-function addSt(){const n=$('#tn').value.trim();if(!n)return;const g=id=>parseFloat($('#'+id).value)||0;S.stages.push({id:uid(),name:n,rounds:g('tr'),targets:g('tt'),limit:parseT($('#tl').value),floor:parseT($('#tf').value),pen:$('#tp').value===''?25:g('tp'),note:$('#tnote').value.trim(),nruns:1,count:$('#tco').value});if($('#tsv').checked){const s=S.stages[S.stages.length-1];S.lib=S.lib.filter(l=>l.name!=s.name);S.lib.push({...s,id:uid()})}save();render()}
 function delSt(id){ask('Remove this stage and its runs?',()=>{S.stages=S.stages.filter(s=>s.id!=id);delete S.runs[id];save();render()})}
+function editIt(kind,id){ed={kind,id};render();$('#tn').scrollIntoView()}
+function saveSt(){
+  const n=$('#tn').value.trim();if(!n)return;const g=id=>parseFloat($('#'+id).value)||0,c=id=>$('#'+id).checked;
+  const f={name:n,rounds:g('tr'),targets:g('tt'),limit:parseT($('#tl').value),floor:parseT($('#tf').value),pen:$('#tp').value===''?25:g('tp'),count:$('#tco').value,note:$('#tnote').value.trim(),off:{s:!c('fs'),m:!c('fm'),x:!c('fx'),f:!c('ff'),l:!c('fl')}};
+  if(ed&&ed.kind=='lib')Object.assign(S.lib.find(x=>x.id==ed.id),f);
+  else{
+    let s;
+    if(ed){s=S.stages.find(x=>x.id==ed.id);Object.assign(s,f)}else{s={id:uid(),nruns:1,omit:false,omitRuns:[],...f};S.stages.push(s)}
+    if($('#tsv').checked){S.lib=S.lib.filter(l=>l.name!=s.name);S.lib.push({...s,id:uid(),nruns:1,omit:false,omitRuns:[]})}
+  }
+  ed=null;save();render();
+}
+function toLib(id){const s=S.stages.find(x=>x.id==id);S.lib=S.lib.filter(l=>l.name!=s.name);S.lib.push({...s,id:uid(),nruns:1,omit:false,omitRuns:[]});save();render()}
+function useLib(id){const s=S.lib.find(x=>x.id==id);if(S.stages.some(x=>x.name==s.name))return;S.stages.push({...s,id:uid()});save();render()}
+function delLib(id){ask('Delete this drill from the library? Your drill log is not affected.',()=>{S.lib=S.lib.filter(l=>l.id!=id);save();render()})}
 
+/* SCORE */
 function vScore(){
   if(!S.shooters.length||!S.stages.length)return '<div class="card">Add at least one shooter and one stage in Setup first.</div>';
   if(!S.stages.find(s=>s.id==cur))cur=S.stages[0].id;
-  const st=S.stages.find(s=>s.id==cur),x=!!+st.rounds;
-  const F=[['a','A hits'],['s','Subpar'],['m','Miss'],...(x?[['x','Extra shots']]:[]),['t','Time']];
-  return `<select id="sel" onchange="cur=this.value;render()" aria-label="Stage">${S.stages.map(s=>`<option value="${s.id}" ${s.id==cur?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
-  <p class="s" style="margin-top:8px">A = 5 pts, Subpar = 2, Miss = −5.${x?' Each extra shot over the '+st.rounds+' round limit = −5.':''} Count unengaged targets as misses.</p>
+  const st=S.stages.find(s=>s.id==cur),N=st.nruns||1,o=st.off||{},x=!!+st.rounds&&!o.x;
+  if(cr[cur]==null||cr[cur]>=N)cr[cur]=N-1;
+  const i=cr[cur],om=st.omitRuns||[];
+  const F=[['a','A hits'],...(o.s?[]:[['s','Subpar']]),...(o.m?[]:[['m','Miss']]),...(x?[['x','Extra shots']]:[]),['t','Time']],cols=F.length>4?3:F.length;
+  return `<select id="sel" onchange="cur=this.value;render()" aria-label="Stage">${S.stages.map(s=>`<option value="${s.id}" ${s.id==cur?'selected':''}>${esc(s.name)}${s.omit?' (omitted)':''}</option>`).join('')}</select>
+  <p class="s" style="margin-top:8px">A = 5 pts${o.s?'':', Subpar = 2'}${o.m?'':', Miss = \u22125'}.${x?' Each extra shot over '+st.rounds+' rounds = \u22125.':''}${o.m?'':' Count unengaged targets as misses.'} Time: seconds (95) or m:ss (1:35.5).</p>
   ${stDesc(st)?`<p class="s"><b>${esc(stDesc(st))}</b></p>`:''}
-  <p class="s">Enter time as seconds (95) or minutes:seconds (1:35.5).</p>
-  ${S.shooters.map(sh=>`<div class="card"><b>${esc(sh.name)}</b>${Array.from({length:nr(st,sh)},(_,i)=>{const r=runsOf(st.id,sh.id)[i]||{};return `${nr(st,sh)>1?`<div class="hd" style="margin-top:10px">Run ${i+1}</div>`:''}<div class="g4" style="grid-template-columns:repeat(${x?3:4},1fr)">${F.map(([k,l])=>`<div><label for="${k}${sh.id}_${i}">${l}</label><input id="${k}${sh.id}_${i}" inputmode="${k=='t'?'text':'decimal'}" placeholder="${k=='t'?'m:ss':''}" value="${r[k]??''}" oninput="setRun('${sh.id}',${i},'${k}',this.value)"></div>`).join('')}</div>`}).join('')}<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="b g" onclick="addRun('${sh.id}')">Add run</button>${nr(st,sh)>1?`<button class="b g" onclick="delRun('${sh.id}')">Remove last run</button>`:''}</div><div class="hf" id="hf${sh.id}">${hfTxt(st,sh)}</div></div>`).join('')}`;
+  ${N>1?`<div class="row" style="flex-wrap:wrap;margin:8px 0">${Array.from({length:N},(_,k)=>`<button class="chip ${k==i?'on':''}" onclick="cr[cur]=${k};render()">Run ${k+1}${om.includes(k)?' (omitted)':''}</button>`).join('')}</div>`:''}
+  <label class="ck"><input type="checkbox" ${om.includes(i)?'checked':''} onchange="omitRun(${i},this.checked)"> Omit ${N>1?'run '+(i+1):'this run'} from totals</label>
+  <label class="ck"><input type="checkbox" ${st.omit?'checked':''} onchange="omitDrill(this.checked)"> Omit whole drill from day total</label>
+  ${S.shooters.map(sh=>{const r=runsOf(st.id,sh.id)[i]||{};return `<div class="card"><b>${esc(sh.name)}</b><div class="g4" style="grid-template-columns:repeat(${cols},1fr)">${F.map(([k,l])=>`<div><label for="${k}${sh.id}">${l}</label><input id="${k}${sh.id}" inputmode="${k=='t'?'text':'decimal'}" placeholder="${k=='t'?'m:ss':''}" value="${r[k]??''}" oninput="setRun('${sh.id}','${k}',this.value)"></div>`).join('')}</div><div class="hf" id="hf${sh.id}">${hfTxt(st,sh)}</div></div>`}).join('')}
+  <div class="row" style="flex-wrap:wrap"><button class="b" onclick="nextRun()">${i<N-1?'Go to next run':'Start next run'}</button>${N>1?'<button class="b g" onclick="delRun()">Remove last run</button>':''}</div>`;
 }
 function hfTxt(st,sh){
-  const N=nr(st,sh);let w='';
-  runsOf(st.id,sh.id).forEach((r,i)=>{
-    const n=(+r.a||0)+(+r.s||0)+(+r.m||0),p=N>1?'Run '+(i+1)+': ':'';
-    if(+st.rounds&&n){if(n>st.rounds)w+=`<div class="bad">${p}${n} hits and misses entered, over the ${st.rounds} allowed. Enter the extras under Extra shots.</div>`;else if(n<st.rounds)w+=`<div class="bad">${p}${n} of ${st.rounds} rounds entered. Unengaged targets count as misses.</div>`}
-    const q=calcRun(st,r);if(q&&q.pen)w+=`<div class="bad">${p}Over the ${fmtT(st.limit)} limit. +${fmtT(q.pen)} penalty added.</div>`;
-  });
+  const N=st.nruns||1,i=cr[st.id]??N-1,rs=runsOf(st.id,sh.id),r=rs[i]||{},o=st.off||{},om=st.omitRuns||[];
+  const n=(+r.a||0)+(o.s?0:+r.s||0)+(o.m?0:+r.m||0);let w='';
+  if(+st.rounds&&n){if(n>st.rounds&&!o.x)w+=`<div class="bad">${n} hits and misses entered, over the ${st.rounds} allowed. Enter the extras under Extra shots.</div>`;else if(n<st.rounds&&!o.m)w+=`<div class="bad">${n} of ${st.rounds} rounds entered. Unengaged targets count as misses.</div>`}
+  const c0=calcRun(st,r);if(c0&&c0.pen)w+=`<div class="bad">Over the ${fmtT(st.limit)} limit. +${fmtT(c0.pen)} penalty added.</div>`;
   const c=calc(st,sh);
-  return(c?`${N>1?(c.run=='all'?'All runs combined: ':'Counts (Run '+c.run+'): '):''}${c.pts} pts in ${fmtT(c.t)} = HF ${f2(c.hf)}`:'<span class="hd">Enter time to score</span>')+w;
+  let h=c?`${N>1?(c.run=='all'?'All runs combined: ':'Counts (Run '+c.run+'): '):''}${c.pts} pts in ${fmtT(c.t)} = HF ${f2(c.hf)}`:'<span class="hd">Enter time to score</span>';
+  if(N>1)h+=`<div class="hd">${Array.from({length:N},(_,k)=>{const q2=calcRun(st,rs[k]);return 'R'+(k+1)+' '+(q2?f2(q2.hf):'\u2014')+(om.includes(k)?' (omitted)':'')}).join(' \u00b7 ')}</div>`;
+  return h+w;
 }
-function addRun(shId){const st=S.stages.find(s=>s.id==cur);S.runs[cur]=S.runs[cur]||{};const a=runsOf(cur,shId).slice();while(a.length<nr(st,{id:shId}))a.push({});a.push({});S.runs[cur][shId]=a;S.saved=false;save();render()}
-function delRun(shId){const st=S.stages.find(s=>s.id==cur),n=nr(st,{id:shId});if(n<=1)return;const all=runsOf(cur,shId),l=all[n-1]||{};
-  const go=()=>{S.runs[cur][shId]=all.slice(0,n-1);st.nruns=Math.max(1,Math.min(st.nruns||1,n-1));S.saved=false;save();render()};
-  if(l.a||l.s||l.m||l.x||l.t)ask('Remove run '+n+' and its entries?',go);else{S.runs[cur]=S.runs[cur]||{};go()}}
-function setRun(shId,i,k,v){
-  const st=S.stages.find(s=>s.id==cur),sh=S.shooters.find(s=>s.id==shId);
-  S.runs[cur]=S.runs[cur]||{};
-  const a=runsOf(cur,shId).slice();while(a.length<=i)a.push({});
-  a[i]={...a[i],[k]:v};S.runs[cur][shId]=a;
-  S.saved=false;save();$('#hf'+shId).innerHTML=hfTxt(st,sh);
+function setRun(shId,k,v){
+  const st=S.stages.find(s=>s.id==cur),sh=S.shooters.find(s=>s.id==shId),i=cr[cur];
+  S.runs[cur]=S.runs[cur]||{};const a=runsOf(cur,shId).slice();while(a.length<=i)a.push({});
+  a[i]={...a[i],[k]:v};S.runs[cur][shId]=a;S.saved=false;save();$('#hf'+shId).innerHTML=hfTxt(st,sh);
 }
+function nextRun(){const st=S.stages.find(s=>s.id==cur),N=st.nruns||1;if(cr[cur]<N-1)cr[cur]++;else{st.nruns=N+1;cr[cur]=N}S.saved=false;save();render()}
+function delRun(){
+  const st=S.stages.find(s=>s.id==cur),N=st.nruns||1;if(N<2)return;
+  const has=S.shooters.some(sh=>{const l=runsOf(st.id,sh.id)[N-1];return l&&(l.a||l.s||l.m||l.x||l.t)});
+  const go2=()=>{S.shooters.forEach(sh=>{if(S.runs[cur]&&S.runs[cur][sh.id])S.runs[cur][sh.id]=runsOf(cur,sh.id).slice(0,N-1)});st.nruns=N-1;st.omitRuns=(st.omitRuns||[]).filter(k=>k<N-1);cr[cur]=N-2;S.saved=false;save();render()};
+  has?ask('Remove run '+N+' for all shooters?',go2):go2();
+}
+function omitRun(i,on){const st=S.stages.find(s=>s.id==cur);st.omitRuns=(st.omitRuns||[]).filter(k=>k!=i);if(on)st.omitRuns.push(i);S.saved=false;save();render()}
+function omitDrill(on){S.stages.find(s=>s.id==cur).omit=on;S.saved=false;save();render()}
 
+/* RESULTS */
 function vResults(){
   if(!S.stages.length)return '<div class="card">No stages yet.</div>';
-  let h=S.stages.map(st=>{
-    const rows=stageScores(st);
-    return `<h2>${esc(st.name)}</h2><div class="card"><div class="res hd"><span>Shooter</span><span>Pts / time</span><span>HF</span><span>Score</span></div>`+
-    rows.map((x,i)=>`<div class="res"><span class="${i==0&&x.score>0?'win':''}">${esc(x.sh.name)}</span><span>${x.c?x.c.pts+' / '+fmtT(x.c.t):'—'}</span><span>${x.c?f2(x.c.hf):'—'}</span><b>${f2(x.score)}</b></div>`).join('')+`</div>`}).join('');
-  h+=`<h2>Day total</h2>`;
-  if(!S.revealed)h+=`<p class="s">Hidden until every stage is scored, so standings don’t steer anyone’s effort mid-day.</p><button class="b" onclick="S.revealed=true;save();render()">Reveal day total</button>`;
+  let h=S.stages.map(st=>`<h2>${esc(st.name)}${st.omit?' <span class="bad">(omitted from day total)</span>':''}</h2><p class="s">${esc(stDesc(st))}</p><div class="card"><div class="res hd"><span>Shooter</span><span>Pts / time</span><span>HF</span><span>Score</span></div>`+stageScores(st).map((x,i)=>`<div class="res"><span class="${i==0&&x.score>0?'win':''}">${esc(x.sh.name)}${x.c&&x.c.pn?`<br><span class="hd">${esc(x.c.pn)}</span>`:''}</span><span>${x.c?x.c.pts+' / '+fmtT(x.c.t):'\u2014'}</span><span>${x.c?f2(x.c.hf):'\u2014'}</span><b>${f2(x.score)}</b></div>`).join('')+'</div>').join('');
+  h+='<h2>Day total</h2>';
+  if(!S.revealed)h+=`<p class="s">Hidden until every stage is scored, so standings don\u2019t steer anyone\u2019s effort mid-day.</p><button class="b" onclick="S.revealed=true;save();render()">Reveal day total</button>`;
   else{
     const t=totals(),r=S.shooters.map(s=>({s,v:t[s.id]})).sort((a,b)=>b.v-a.v);
     h+=`<div class="card">${r.map((x,i)=>`<div class="item"><span class="${i==0?'win':''}">${i+1}. ${esc(x.s.name)}</span><b>${f2(x.v)}</b></div>`).join('')}</div>
     <textarea id="tx" readonly aria-label="Discord summary">${esc(summary(r))}</textarea>
-    <div class="row" style="margin-top:8px"><button class="b" onclick="cp()">Copy for Discord</button><button class="b g" onclick="hide()">Hide total</button></div>
-    <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="b g" onclick="dl('range-day-'+new Date().toISOString().slice(0,10)+'.csv',dayCsv())">Download Excel file</button><button class="b g" onclick="copyText(dayCsv())">Copy as CSV</button><span id="st" class="hd"></span></div>`;
+    <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="b" onclick="copyText($('#tx').value)">Copy for Discord</button><button class="b g" onclick="S.revealed=false;save();render()">Hide total</button></div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="b g" onclick="dl('range-day-'+today()+'.csv',dayCsv())">Download Excel file</button><button class="b g" onclick="copyText(dayCsv())">Copy as CSV</button><span id="st" class="hd"></span></div>`;
   }
-  h+=`<h2>Save and finish</h2><p class="s">Save to log keeps your scores on screen. Start new match clears shooters, stages, and scores, but keeps the drill log.</p>
+  return h+`<h2>Save and finish</h2><p class="s">Save to log keeps your scores on screen. Start new match clears shooters, stages, and scores, but keeps the library and drill log. Omitted drills are not saved to the log.</p>
   <div class="row" style="flex-wrap:wrap"><button class="b" onclick="saveLog()">Save to log</button><button class="b g" onclick="newDay()">Start new match</button>${S.saved?'<span class="win">Saved to log</span>':''}</div>`;
-  return h;
 }
-function hide(){S.revealed=false;save();render()}
 function summary(r){
   let o='**Range Day Results**\n';
-  S.stages.forEach(st=>{o+='\n**'+st.name+'**\n';stageScores(st).forEach(x=>o+=x.sh.name+': '+(x.c?'HF '+f2(x.c.hf)+' → ':'')+f2(x.score)+'\n')});
+  S.stages.forEach(st=>{o+='\n**'+st.name+'**'+(st.omit?' (omitted from day total)':'')+'\n'+(stDesc(st)?'_'+stDesc(st)+'_\n':'');stageScores(st).forEach(x=>o+=x.sh.name+': '+(x.c?'HF '+f2(x.c.hf)+' \u2192 ':'')+f2(x.score)+(x.c&&x.c.pn?' ['+x.c.pn+']':'')+'\n')});
   o+='\n**Day total**\n';r.forEach((x,i)=>o+=(i+1)+'. '+x.s.name+': '+f2(x.v)+'\n');return o;
 }
-async function cp(){const t=$('#tx');t.select();try{await navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}}
+function dayCsv(){
+  const t=totals();let o='Drill,Details,Shooter,Counted run,Points,Time (s),Hit Factor,Stage Score,Penalties,In day total\n';
+  S.stages.forEach(st=>stageScores(st).forEach(x=>o+=[q(st.name),q(stDesc(st)),q(x.sh.name),x.c?x.c.run:'',x.c?x.c.pts:'',x.c?f2(x.c.t):'',x.c?f2(x.c.hf):'',f2(x.score),q(x.c?x.c.pn:''),st.omit?'no':'yes'].join(',')+'\n'));
+  o+='\nShooter,Day Total\n';S.shooters.forEach(s=>o+=q(s.name)+','+f2(t[s.id])+'\n');return o;
+}
 function saveLog(){
-  const d=new Date().toISOString().slice(0,10);S.mid=S.mid||uid();
-  S.stages.forEach(st=>S.shooters.forEach(sh=>{
+  const d=today();S.mid=S.mid||uid();
+  S.stages.filter(st=>!st.omit).forEach(st=>S.shooters.forEach(sh=>{
     const c=calc(st,sh);if(!c)return;
     S.log=S.log.filter(l=>!(l.m==S.mid&&l.st==st.name&&l.sh==sh.name));
-    S.log.push({d,m:S.mid,st:st.name,sh:sh.name,hf:c.hf});
+    S.log.push({d,m:S.mid,st:st.name,sh:sh.name,hf:c.hf,pts:c.pts,t:c.t,p:stDesc(st),pn:c.pn});
   }));
   S.saved=true;save();render();
 }
-function toLib(id){const s=S.stages.find(x=>x.id==id);S.lib=S.lib.filter(l=>l.name!=s.name);S.lib.push({...s,id:uid()});save();render()}
-function useLib(id){const s=S.lib.find(x=>x.id==id);if(S.stages.some(x=>x.name==s.name))return;S.stages.push({...s,id:uid()});save();render()}
-function delLib(id){ask('Delete this drill from the library? Your drill log is not affected.',()=>{S.lib=S.lib.filter(l=>l.id!=id);save();render()})}
-function newDay(){const m=(S.saved?'Start a new match? Scores are saved to the log.':'Start a new match? These scores are NOT saved to the log yet.')+' This clears all shooters, stages, and scores. The drill log is kept.';ask(m,()=>{S.shooters=[];S.stages=[];S.runs={};S.revealed=false;S.saved=false;S.mid=uid();cur=null;save();go('Setup')})}
+function newDay(){const m=(S.saved?'Start a new match? Scores are saved to the log.':'Start a new match? These scores are NOT saved to the log yet.')+' This clears all shooters, stages, and scores. The library and drill log are kept.';ask(m,()=>{S.shooters=[];S.stages=[];S.runs={};S.revealed=false;S.saved=false;S.mid=uid();cur=null;cr={};ed=null;save();go('Setup')})}
 
-function vLog(){
-  if(!S.log.length)return '<div class="card">Nothing logged yet. After a day, use Save to log in Results. Raw HF is the number to track over time.</div>';
-  const names=[...new Set(S.log.map(l=>l.st))];
-  return logTools()+names.map(n=>{
-    const sh=[...new Set(S.log.filter(l=>l.st==n).map(l=>l.sh))];
-    return `<h2>${esc(n)}</h2>`+sh.map(p=>{
-      const e=S.log.filter(l=>l.st==n&&l.sh==p).sort((a,b)=>a.d<b.d?-1:1),best=Math.max(...e.map(x=>x.hf));
-      const first=e[0].hf,last=e[e.length-1].hf,ch=e.length>1&&first>0?(last-first)/first*100:null;
-      return `<div class="card"><b>${esc(p)}</b> <span class="hd">best ${f2(best)}</span>${ch!==null?`<div class="${ch>=0?'win':'bad'}" style="margin-top:4px">${ch>=0?'+':''}${ch.toFixed(0)}% from first to latest (${f2(first)} to ${f2(last)})</div>`:''}<div class="hd" style="margin-top:4px">${e.map((x,i)=>`${x.d}: <span class="${x.hf==best?'win':''}">${f2(x.hf)}</span>${i?` (${x.hf>=e[i-1].hf?'+':''}${f2(x.hf-e[i-1].hf)})`:''}`).join('<br>')}</div></div>`}).join('')}).join('');
-}
-const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-const byDate=(a,b)=>a.d<b.d?-1:a.d>b.d?1:0;
-function logCsv(){return 'Date,Drill,Shooter,Hit Factor\n'+[...S.log].sort(byDate).map(l=>[l.d,q(l.st),q(l.sh),l.hf.toFixed(3)].join(',')).join('\n')}
-function dayCsv(){const t=totals();let o='Drill,Shooter,Points,Time,Hit Factor,Stage Score\n';S.stages.forEach(st=>stageScores(st).forEach(x=>o+=[q(st.name),q(x.sh.name),x.c?x.c.pts:'',x.c?f2(x.c.t):'',x.c?f2(x.c.hf):'',f2(x.score)].join(',')+'\n'));o+='\nShooter,Day Total\n';S.shooters.forEach(s=>o+=q(s.name)+','+f2(t[s.id])+'\n');return o}
-function logDiscord(){let o='**Drill Log**\n';[...new Set(S.log.map(l=>l.st))].forEach(n=>{o+='\n**'+n+'**\n';[...new Set(S.log.filter(l=>l.st==n).map(l=>l.sh))].forEach(p=>{o+=p+': '+S.log.filter(l=>l.st==n&&l.sh==p).sort(byDate).map(x=>x.d+' '+f2(x.hf)).join(', ')+'\n'})});return o}
-function msg(t){const e=$('#st');if(e){e.textContent=t;setTimeout(()=>{e.textContent=''},2500)}}
-async function copyText(t){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}msg('Copied')}
-function dl(name,text){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove();msg('Downloaded')}catch(e){msg('Download failed. Use Copy as CSV.')}}
+/* LOG */
+function logCsv(){return 'Date,Drill,Details,Shooter,Points,Time (s),Hit Factor,Penalties\n'+[...S.log].sort(byDate).map(l=>[l.d,q(l.st),q(l.p??''),q(l.sh),l.pts??'',l.t!=null?f2(l.t):'',l.hf.toFixed(3),q(l.pn??'')].join(',')).join('\n')}
+function logDiscord(){let o='**Drill Log**\n';[...new Set(S.log.map(l=>l.st))].forEach(n=>{const pd=[...S.log].reverse().find(l=>l.st==n&&l.p);o+='\n**'+n+'**\n'+(pd?'_'+pd.p+'_\n':'');[...new Set(S.log.filter(l=>l.st==n).map(l=>l.sh))].forEach(p=>{o+=p+': '+S.log.filter(l=>l.st==n&&l.sh==p).sort(byDate).map(x=>x.d+' '+f2(x.hf)+(x.pn?' ['+x.pn+']':'')).join(', ')+'\n'})});return o}
 function clearLog(){ask('Delete the entire drill log? This cannot be undone. Export it first if you want a copy.',()=>{S.log=[];save();render()})}
 function logTools(){return `<div class="card"><b>Export or clear</b><div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="b g" onclick="dl('drill-log.csv',logCsv())">Download Excel file</button><button class="b g" onclick="copyText(logCsv())">Copy as CSV</button><button class="b g" onclick="copyText(logDiscord())">Copy for Discord</button></div><div class="row" style="margin-top:8px;justify-content:space-between"><span id="st" class="hd"></span><button class="b g bad" onclick="clearLog()">Clear log</button></div></div>`}
+function vLog(){
+  if(!S.log.length)return '<div class="card">Nothing logged yet. After a match, use Save to log in Results. Raw HF is the number to track over time. You can also import a saved history in the Data tab.</div>';
+  const names=[...new Set(S.log.map(l=>l.st))];
+  return logTools()+names.map(n=>{
+    const sh=[...new Set(S.log.filter(l=>l.st==n).map(l=>l.sh))],pd=[...S.log].reverse().find(l=>l.st==n&&l.p);
+    return `<h2>${esc(n)}</h2>${pd?`<p class="s">${esc(pd.p)}</p>`:''}`+sh.map(p=>{
+      const e=S.log.filter(l=>l.st==n&&l.sh==p).sort(byDate),best=Math.max(...e.map(x=>x.hf));
+      const first=e[0].hf,last=e[e.length-1].hf,ch=e.length>1&&first>0?(last-first)/first*100:null;
+      return `<div class="card"><b>${esc(p)}</b> <span class="hd">best ${f2(best)}</span>${ch!==null?`<div class="${ch>=0?'win':'bad'}" style="margin-top:4px">${ch>=0?'+':''}${ch.toFixed(0)}% from first to latest (${f2(first)} to ${f2(last)})</div>`:''}<div class="hd" style="margin-top:4px">${e.map((x,i)=>`${x.d}: <span class="${x.hf==best?'win':''}">${f2(x.hf)}</span>${i?` (${x.hf>=e[i-1].hf?'+':''}${f2(x.hf-e[i-1].hf)})`:''}${x.pn?' \u2014 '+esc(x.pn):''}`).join('<br>')}</div></div>`}).join('');
+  }).join('');
+}
+
+/* GUIDE */
+function vGuide(){
+  const sec=(t,b,o)=>`<details class="card" ${o?'open':''}><summary><b>${t}</b></summary>${b}</details>`;
+  return `<h2>Match Building Guide</h2><p class="s">How to design, set up, run, and track a range day. Tap a section to open it.</p>`
+  +sec('1. Plan the match',`<ol><li><b>Mix stage types.</b> Include speed-heavy close stages and precision-heavy distance stages so no single skill dominates.</li><li><b>Scale scoring zones to distance and difficulty.</b> A 10-yard pistol A-zone and a 200-yard rifle A-zone should not be the same size. Keep long range targets at a 1 MOA absolute minimum.</li><li><b>Fix the round count and require engagement.</b> Every target must be engaged. Unengaged targets count as misses.</li><li><b>Agree on runs before anyone shoots.</b> Decide how many runs each shooter gets on a drill (or agree on extras as needed), and which one counts: best, last, or all combined.</li><li><b>Decide who keeps score.</b> The app doesn't cap runs, so the scorekeeper holds the line on that agreement.</li></ol>`,true)
+  +sec('2. Scoring quick reference',`<p>Each stage is scored on its own, then stage scores are added up for the match.</p><ul><li><b>Hit Factor (HF)</b> = stage points ÷ time (seconds)</li><li><b>Stage Score</b> = 100 × (your HF ÷ stage winner's HF)</li><li><b>Match Score</b> = sum of all stage scores (highest wins)</li></ul><p>The stage winner always gets 100. Everyone else gets a percentage of that. Every stage is worth the same, so no single drill can sweep the day, and the margin of victory matters, not just the rank.</p><ul><li>Top hit (A-zone): 5</li><li>Subpar hit (lower zone): 2</li><li>Miss: 0, plus a −5 penalty</li><li>Unengaged target (no shots fired): counts as a miss</li><li>Each extra shot over the max round count: no points, −5</li></ul><p>Stage points cannot go below zero.</p><p><b>Worked example.</b> 10-round stage, maximum 50 points.</p><table><tr><th>Shooter</th><th>Pts</th><th>Time</th><th>HF</th><th>Score</th></tr><tr><td>Kevin</td><td>38</td><td>9.5 s</td><td>4.00</td><td>100.0</td></tr><tr><td>Ryan</td><td>42</td><td>12.0 s</td><td>3.50</td><td>87.5</td></tr><tr><td>JD</td><td>30 (one miss penalty)</td><td>10.0 s</td><td>3.00</td><td>75.0</td></tr></table><p>Kevin won by being faster, even though Ryan hit better. Ryan's stage score is (3.50 ÷ 4.00) × 100 = 87.5.</p>`)
+  +sec('3. Build each stage',`<p>Fill in only what applies.</p><ul><li><b>Name and notes:</b> distance, shooting position, start position.</li><li><b>Max rounds:</b> going over costs −5 per extra shot.</li><li><b>Targets/Hits:</b> how many targets or hits the stage has.</li><li><b>Time limit and floor:</b> see Time rules.</li><li><b>Which run counts:</b> best, last, or all combined (total points ÷ total time).</li><li><b>Scored factors:</b> hits and time always count. Subpar hits, misses, extra shots, the time floor, and the over-limit penalty are optional per stage.</li></ul><p><b>Long range stages.</b> LR stages should not penalize misses. Cap shots fired and time instead: leave misses unticked, and set a max round count and a time limit.</p>`)
+  +sec('4. Time rules',`<ul><li><b>Time floor.</b> Set a floor (for example, 1.5 seconds on short stages). Any time below it scores as the floor, so a lucky fast run can't skew the ratio. It just prevents egregious HF shifts, such as someone finishing a full minute faster on a 2-minute drill by luck. A floor is hard to set for longer stages or new drills, so play it by ear.</li><li><b>Time limit.</b> Going over adds a penalty to your time: 25% of the limit by default, adjustable per stage (a 30 s limit adds 7.5 s, a 3:00 limit adds 45 s). Points stay intact.</li><li><b>Shooter's choice on long stages.</b> Stop shooting at the cap and take the misses, or take the time penalty and finish the targets.</li><li><b>Precision rifle stages.</b> Set a time limit plus the minimum time floor to prevent HF skew.</li></ul>`)
+  +sec('5. Anti-gaming checklist',`<ul><li>Round counts are fixed and every target must be engaged.</li><li>Extra shot and miss penalties are on for close stages. Spraying at a hard target doesn't work, since a miss costs you the points you didn't earn plus the penalty.</li><li>Floor and time cap are set where needed.</li><li>Scored runs are declared in advance: how many, and which one counts.</li></ul>`)
+  +sec('6. Set up the match in the app',`<ol><li><b>Setup tab:</b> add the shooters.</li><li><b>Add each stage</b> with its fields and scored factors. Factors start unticked, so tick the ones you want. A time limit, floor, or max round count does nothing unless its factor is ticked.</li><li><b>Library:</b> new stages save to the library by default, so you can add the same drill to a later match. You can edit stages and library drills at any time.</li><li><b>Share the match:</b> Copy for Discord or Download text file sends shooters an outline of the drills and scoring.</li><li><b>Time entry:</b> type seconds (95) or minutes:seconds (1:35.5). In the time limit and floor fields, a plain 30 means 30 seconds.</li></ol>`)
+  +sec('7. Run the match',`<ol><li><b>Score tab:</b> pick a stage and enter each shooter's hits and time. Warnings flag extra shots, missing rounds, and over-limit times.</li><li><b>Extra runs:</b> when everyone has finished a run, tap Start next run. It applies to all shooters and never starts on its own. The run buttons at the top let you go back.</li><li><b>Flawed drill?</b> Omit the run, or the whole drill, from the day total.</li><li><b>Keep standings quiet.</b> Don't post standings or running totals during the day.</li></ol>`)
+  +sec('8. After the match',`<ol><li><b>Post results in order:</b> individual drill results first (HF and stage score for each drill), then the day total after the final stage is scored. The app keeps the day total hidden until you tap Reveal day total.</li><li><b>Save to log</b> records each shooter's counted run by drill: shooter, date, and raw HF. Omitted drills aren't saved.</li><li><b>Export</b> from Results or Log: Copy for Discord, Copy as CSV, or Download Excel file. Exports include the drill name, parameters, notes, and penalties applied.</li><li><b>Start new match</b> clears shooters, stages, and scores. The library and drill log stay.</li><li><b>Back up regularly.</b> The Data tab exports and imports your setup, library, and history. Data lives on this phone only, so a cleared browser can wipe it.</li></ol><p><b>Tracking over time.</b> Raw HF is the number to track. Stage scores (the 0-100 percentages) only compare shooters on the same day. When you repeat a drill, compare against your own previous HF. The Log tab matches drills by name, so keep names identical.</p><p>The day total is optional bragging rights. The drill log is what matters.</p>`)
+}
+/* DATA */
+function pack(kind){const d={setup:{shooters:S.shooters,stages:S.stages},lib:{lib:S.lib},log:{log:S.log},all:S};return JSON.stringify({app:'rds',v:1,kind,data:d[kind]},null,1)}
+function exp(kind,mode){const j=pack(kind);S.lastExport=today();save();mode=='copy'?copyText(j):dl('rds-'+kind+'-'+today()+'.json',j,'application/json')}
+function imp(txt){
+  let o;try{o=JSON.parse(txt)}catch(e){return msg('Not a valid backup')}
+  if(!o||o.app!='rds'||!o.data)return msg('Not a Range Day backup');
+  const d=o.data,k=o.kind;
+  if(k=='lib'){mergeLib(d.lib,()=>msg('Library imported'))}
+  else if(k=='log'){mergeLog(d.log);save();render();msg('History imported')}
+  else if(k=='setup')ask('Replace the current shooters, drills, and scores with this setup? Your library and history are kept.',()=>{S.shooters=d.shooters||[];S.stages=d.stages||[];S.runs={};S.revealed=false;S.saved=false;S.mid=uid();cr={};save();go('Setup')});
+  else if(k=='all')ask('Load the match setup and scores from this backup? Your current shooters, drills, and scores will be replaced. Your library and history are merged, not replaced.',()=>{mergeLog(d.log);S.shooters=d.shooters||[];S.stages=d.stages||[];S.runs=d.runs||{};S.revealed=!!d.revealed;S.saved=!!d.saved;S.mid=d.mid||uid();cr={};save();mergeLib(d.lib,()=>go('Setup'))});
+  else msg('Unknown backup type');
+}
+function choose(t,opts,cb){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9';d.innerHTML='<div class="card" style="max-width:360px;margin:0"><p style="margin:0 0 12px;white-space:pre-line">'+esc(t)+'</p><div class="row" style="flex-wrap:wrap">'+opts.map((o,i)=>'<button class="b '+(i?'g':'')+'" data-i="'+i+'">'+esc(o)+'</button>').join('')+'</div></div>';document.body.appendChild(d);d.querySelectorAll('button').forEach(b=>b.onclick=()=>{d.remove();cb(+b.dataset.i)})}
+function mergeLib(a,done){
+  const todo=[...(a||[])];
+  const next=()=>{
+    const s=todo.shift();
+    if(!s){save();render();if(done)done();return}
+    const e=S.lib.find(l=>l.name==s.name);
+    if(!e){S.lib.push({...s,id:uid()});return next()}
+    if(stDesc(e)==stDesc(s)||S.lib.some(l=>l.name==s.name+' (imported)'&&stDesc(l)==stDesc(s)))return next();
+    choose('"'+s.name+'" is already in your library with different settings.\nYours: '+(stDesc(e)||'no settings')+'\nImported: '+(stDesc(s)||'no settings'),['Update to imported','Keep both','Skip'],i=>{
+      if(i==0)Object.assign(e,{...s,id:e.id});
+      else if(i==1)S.lib.push({...s,id:uid(),name:s.name+' (imported)'});
+      next()});
+  };
+  next();
+}
+function mergeLog(a){(a||[]).forEach(e=>{if(!S.log.some(l=>l.d==e.d&&l.m==e.m&&l.st==e.st&&l.sh==e.sh))S.log.push(e)})}
+function impFile(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>imp(r.result);r.readAsText(f)}
+function vData(){
+  const row=(k,l)=>`<div class="item"><span>${l}</span><span class="row"><button class="b g sm" onclick="exp('${k}','copy')">Copy</button><button class="b g sm" onclick="exp('${k}','file')">Download</button></span></div>`;
+  return `<h2>Backup and share</h2><p class="s">Exports are JSON files. Send one to a friend to share a setup or drill library, or keep one as a backup.</p>
+  <div class="card">${row('setup','Match setup (shooters, drills)')}${row('lib','Drill library')}${row('log','Score history')}${row('all','Everything, including current scores')}</div>
+  <h2>Import</h2><p class="s">Choose a saved file or paste its text. Your drill library and score history are never replaced. Imported drills and results are merged in, and anything already in the log is skipped. If you already have a drill with the same name but different settings, you're asked whether to update it, keep both, or skip it. Only the current match (shooters, drills, and scores) is replaced, and only when you import Match setup or Everything, after a confirmation.</p>
+  <input type="file" accept=".json,application/json" onchange="impFile(this)"><textarea id="imp" placeholder="Paste backup text here" style="margin-top:8px"></textarea>
+  <div class="row" style="margin-top:8px"><button class="b" onclick="imp($('#imp').value)">Import</button><span id="st" class="hd"></span></div>
+  <h2>Storage</h2><p class="s">${P?'This browser has marked the data as persistent. ':'The browser has not marked this data as persistent. '}It is still lost if you clear site data or uninstall Chrome, so export your history now and then.${S.lastExport?' Last export: '+S.lastExport+'.':' You have not exported yet.'}</p>`;
+}
 render();
 </script></body></html>

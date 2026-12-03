@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.2: Large rewrite: editing, omitting, import/export, Guide (final snapshot of the 3.x series)
+
+- Edit stages in a match and drills in the library.
+- One run on screen at a time, with a single Start next run button for all shooters and run buttons to go back. Whole-match run count replaces per-shooter runs.
+- Omit a run, or a whole drill, from the day total.
+- Per-stage scored-factor toggles (subpar, misses, extra shots, floor, limit), off by default. Targets renamed Targets/Hits.
+- Data tab: export and import match setup, drill library, score history, or everything, as text or file. Library and history merge on import; drills with the same name but different settings ask whether to update, keep both, or skip.
+- Exports include drill name, parameters, notes, and penalties applied.
+- Share the match: plain-text outline of drills and scoring.
+- Guide tab with the match-building rules.
+- Requests persistent browser storage; in-page confirmation dialogs.
+
 ## v2.1: Add runs from the Score page, All runs combined
 
 - Add run and Remove last run buttons on the Score page.
