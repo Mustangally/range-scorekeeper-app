@@ -15,8 +15,8 @@ Open `range-scorekeeper.html` in Chrome or any modern browser. There is nothing 
 
 ## Versioning rules
 
-- **Major (X):** a change to scoring rules, or to how data is saved, that could change old results or break old exports.
-- **Minor (Y):** a new feature, a screen or wording change, or a fix that leaves existing scoring and saved data alone.
+- **Major (X):** a change to scoring rules, new major feature, or to how data is saved, that could change old results or break old exports.
+- **Minor (Y):** a new minor feature, a screen or wording change, or a fix that leaves existing scoring and saved data alone.
 
 ## About the history
 
