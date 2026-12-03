@@ -1,5 +1,12 @@
 # Changelog
 
+## v5.0: Countdown timer and entry validation (from the updated working copy)
+
+- Stage time-limit countdown timer with alarm, test-alarm button, large display, and persistence across page reloads.
+- Entry validation: a run is not scored until a bad entry is fixed.
+- Changes to how the day total is revealed.
+- Version label updated to v5.0.
+
 ## v4.2: Cadre scoring; version label added
 
 - Cadre scoring option per stage: 4 points possible per target; first-round hit 3, second-round 2, third-round 1, optional follow-up +1; shots after the time limit score 0; time does not otherwise count.
