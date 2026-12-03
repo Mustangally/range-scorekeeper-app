@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.1: Add runs from the Score page, All runs combined
+
+- Add run and Remove last run buttons on the Score page.
+- New setting: all runs combined (total points / total time).
+
 ## v2.0: Multiple runs, drill library, improvement tracking
 
 - Multiple runs per shooter on a stage, with a setting for which run counts (best or last).

@@ -51,9 +51,11 @@ function parseT(v){v=String(v??'').trim();if(!v)return 0;if(v.includes(':')){con
 const fmtT=t=>t>=60?Math.floor(t/60)+':'+(t%60<10?'0':'')+(t%60).toFixed(2):f2(t)+'s';
 
 const runsOf=(sid,hid)=>{const v=(S.runs[sid]||{})[hid];return Array.isArray(v)?v:(v?[v]:[])};
+const nr=(st,sh)=>Math.max(1,st.nruns||1,runsOf(st.id,sh.id).length);
 function calc(st,sh){
-  const ok=runsOf(st.id,sh.id).slice(0,st.nruns||1).map((r,i)=>{const c=calcRun(st,r);return c&&{...c,run:i+1}}).filter(Boolean);
+  const ok=runsOf(st.id,sh.id).map((r,i)=>{const c=calcRun(st,r);return c&&{...c,run:i+1}}).filter(Boolean);
   if(!ok.length)return null;
+  if(st.count=='all'){const pts=ok.reduce((s,c)=>s+c.pts,0),t=ok.reduce((s,c)=>s+c.t,0);return{pts,t,hf:pts/t,pen:ok.reduce((s,c)=>s+c.pen,0),run:'all'}}
   return st.count=='last'?ok[ok.length-1]:ok.reduce((b,c)=>c.hf>b.hf?c:b);
 }
 function calcRun(st,r){
@@ -93,7 +95,7 @@ function vSetup(){
   <p class="s">Everything except the name is optional. Floor: runs faster than this score as the floor. Time limit: runs over it get a penalty added to their time, 25% of the limit by default (a 30s limit adds 7.5s, a 3:00 limit adds 45s). Enter times as seconds or m:ss.</p>
   <input id="tn" placeholder="Drill name">
   <div class="g4"><div><label for="tr">Max rounds</label><input id="tr" inputmode="numeric"></div><div><label for="tt">Targets</label><input id="tt" inputmode="numeric"></div><div><label for="tl">Time limit</label><input id="tl" inputmode="text" placeholder="m:ss"></div><div><label for="tf">Floor</label><input id="tf" inputmode="text" placeholder="m:ss"></div></div>
-  <div class="g4" style="grid-template-columns:repeat(3,1fr)"><div><label for="tp">Penalty % of limit</label><input id="tp" inputmode="decimal" placeholder="25"></div><div><label for="tru">Scored runs</label><input id="tru" inputmode="numeric" placeholder="1"></div><div><label for="tco">Run that counts</label><select id="tco"><option value="best">Best</option><option value="last">Last</option></select></div></div>
+  <div class="g4" style="grid-template-columns:1fr 1fr"><div><label for="tp">Penalty % of limit</label><input id="tp" inputmode="decimal" placeholder="25"></div><div><label for="tco">If a shooter has several runs</label><select id="tco"><option value="best">Best run counts</option><option value="last">Last run counts</option><option value="all">All runs combined</option></select></div></div>
   <input id="tnote" placeholder="Notes (distance, position, start)" style="margin-top:8px">
   <label class="hd" style="display:block;margin-top:8px"><input type="checkbox" id="tsv" checked style="width:auto"> Save to library</label>
   <div style="margin-top:8px"><button class="b" onclick="addSt()">Add stage</button></div>
@@ -104,31 +106,35 @@ function vSetup(){
 function addSh(){const n=$('#sn').value.trim();if(!n)return;S.shooters.push({id:uid(),name:n});save();render()}
 function ask(t,fn){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9';d.innerHTML='<div class="card" style="max-width:360px;margin:0"><p style="margin:0 0 12px">'+esc(t)+'</p><div class="row"><button class="b" id="yes">Yes, continue</button><button class="b g" id="no">Cancel</button></div></div>';document.body.appendChild(d);$('#yes').onclick=()=>{d.remove();fn()};$('#no').onclick=()=>d.remove()}
 function delSh(id){ask('Remove this shooter and their runs?',()=>{S.shooters=S.shooters.filter(s=>s.id!=id);save();render()})}
-const stDesc=s=>[s.rounds&&s.rounds+' rounds',s.targets&&s.targets+' targets',s.limit&&'limit '+fmtT(s.limit)+' (+'+(s.pen??25)+'% over)',s.floor&&'floor '+fmtT(s.floor),s.nruns>1&&s.nruns+' runs, '+s.count+' counts',s.note].filter(Boolean).join(', ');
-function addSt(){const n=$('#tn').value.trim();if(!n)return;const g=id=>parseFloat($('#'+id).value)||0;S.stages.push({id:uid(),name:n,rounds:g('tr'),targets:g('tt'),limit:parseT($('#tl').value),floor:parseT($('#tf').value),pen:$('#tp').value===''?25:g('tp'),note:$('#tnote').value.trim(),nruns:Math.max(1,Math.floor(g('tru'))),count:$('#tco').value});if($('#tsv').checked){const s=S.stages[S.stages.length-1];S.lib=S.lib.filter(l=>l.name!=s.name);S.lib.push({...s,id:uid()})}save();render()}
+const stDesc=s=>[s.rounds&&s.rounds+' rounds',s.targets&&s.targets+' targets',s.limit&&'limit '+fmtT(s.limit)+' (+'+(s.pen??25)+'% over)',s.floor&&'floor '+fmtT(s.floor),s.count=='all'?'all runs combined':s.count=='last'?'last run counts':'',s.note].filter(Boolean).join(', ');
+function addSt(){const n=$('#tn').value.trim();if(!n)return;const g=id=>parseFloat($('#'+id).value)||0;S.stages.push({id:uid(),name:n,rounds:g('tr'),targets:g('tt'),limit:parseT($('#tl').value),floor:parseT($('#tf').value),pen:$('#tp').value===''?25:g('tp'),note:$('#tnote').value.trim(),nruns:1,count:$('#tco').value});if($('#tsv').checked){const s=S.stages[S.stages.length-1];S.lib=S.lib.filter(l=>l.name!=s.name);S.lib.push({...s,id:uid()})}save();render()}
 function delSt(id){ask('Remove this stage and its runs?',()=>{S.stages=S.stages.filter(s=>s.id!=id);delete S.runs[id];save();render()})}
 
 function vScore(){
   if(!S.shooters.length||!S.stages.length)return '<div class="card">Add at least one shooter and one stage in Setup first.</div>';
   if(!S.stages.find(s=>s.id==cur))cur=S.stages[0].id;
-  const st=S.stages.find(s=>s.id==cur),N=st.nruns||1,x=!!+st.rounds;
+  const st=S.stages.find(s=>s.id==cur),x=!!+st.rounds;
   const F=[['a','A hits'],['s','Subpar'],['m','Miss'],...(x?[['x','Extra shots']]:[]),['t','Time']];
   return `<select id="sel" onchange="cur=this.value;render()" aria-label="Stage">${S.stages.map(s=>`<option value="${s.id}" ${s.id==cur?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
   <p class="s" style="margin-top:8px">A = 5 pts, Subpar = 2, Miss = −5.${x?' Each extra shot over the '+st.rounds+' round limit = −5.':''} Count unengaged targets as misses.</p>
   ${stDesc(st)?`<p class="s"><b>${esc(stDesc(st))}</b></p>`:''}
   <p class="s">Enter time as seconds (95) or minutes:seconds (1:35.5).</p>
-  ${S.shooters.map(sh=>`<div class="card"><b>${esc(sh.name)}</b>${Array.from({length:N},(_,i)=>{const r=runsOf(st.id,sh.id)[i]||{};return `${N>1?`<div class="hd" style="margin-top:10px">Run ${i+1}</div>`:''}<div class="g4" style="grid-template-columns:repeat(${x?3:4},1fr)">${F.map(([k,l])=>`<div><label for="${k}${sh.id}_${i}">${l}</label><input id="${k}${sh.id}_${i}" inputmode="${k=='t'?'text':'decimal'}" placeholder="${k=='t'?'m:ss':''}" value="${r[k]??''}" oninput="setRun('${sh.id}',${i},'${k}',this.value)"></div>`).join('')}</div>`}).join('')}<div class="hf" id="hf${sh.id}">${hfTxt(st,sh)}</div></div>`).join('')}`;
+  ${S.shooters.map(sh=>`<div class="card"><b>${esc(sh.name)}</b>${Array.from({length:nr(st,sh)},(_,i)=>{const r=runsOf(st.id,sh.id)[i]||{};return `${nr(st,sh)>1?`<div class="hd" style="margin-top:10px">Run ${i+1}</div>`:''}<div class="g4" style="grid-template-columns:repeat(${x?3:4},1fr)">${F.map(([k,l])=>`<div><label for="${k}${sh.id}_${i}">${l}</label><input id="${k}${sh.id}_${i}" inputmode="${k=='t'?'text':'decimal'}" placeholder="${k=='t'?'m:ss':''}" value="${r[k]??''}" oninput="setRun('${sh.id}',${i},'${k}',this.value)"></div>`).join('')}</div>`}).join('')}<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="b g" onclick="addRun('${sh.id}')">Add run</button>${nr(st,sh)>1?`<button class="b g" onclick="delRun('${sh.id}')">Remove last run</button>`:''}</div><div class="hf" id="hf${sh.id}">${hfTxt(st,sh)}</div></div>`).join('')}`;
 }
 function hfTxt(st,sh){
-  const N=st.nruns||1;let w='';
-  runsOf(st.id,sh.id).slice(0,N).forEach((r,i)=>{
+  const N=nr(st,sh);let w='';
+  runsOf(st.id,sh.id).forEach((r,i)=>{
     const n=(+r.a||0)+(+r.s||0)+(+r.m||0),p=N>1?'Run '+(i+1)+': ':'';
     if(+st.rounds&&n){if(n>st.rounds)w+=`<div class="bad">${p}${n} hits and misses entered, over the ${st.rounds} allowed. Enter the extras under Extra shots.</div>`;else if(n<st.rounds)w+=`<div class="bad">${p}${n} of ${st.rounds} rounds entered. Unengaged targets count as misses.</div>`}
     const q=calcRun(st,r);if(q&&q.pen)w+=`<div class="bad">${p}Over the ${fmtT(st.limit)} limit. +${fmtT(q.pen)} penalty added.</div>`;
   });
   const c=calc(st,sh);
-  return(c?`${N>1?'Counts (Run '+c.run+'): ':''}${c.pts} pts in ${fmtT(c.t)} = HF ${f2(c.hf)}`:'<span class="hd">Enter time to score</span>')+w;
+  return(c?`${N>1?(c.run=='all'?'All runs combined: ':'Counts (Run '+c.run+'): '):''}${c.pts} pts in ${fmtT(c.t)} = HF ${f2(c.hf)}`:'<span class="hd">Enter time to score</span>')+w;
 }
+function addRun(shId){const st=S.stages.find(s=>s.id==cur);S.runs[cur]=S.runs[cur]||{};const a=runsOf(cur,shId).slice();while(a.length<nr(st,{id:shId}))a.push({});a.push({});S.runs[cur][shId]=a;S.saved=false;save();render()}
+function delRun(shId){const st=S.stages.find(s=>s.id==cur),n=nr(st,{id:shId});if(n<=1)return;const all=runsOf(cur,shId),l=all[n-1]||{};
+  const go=()=>{S.runs[cur][shId]=all.slice(0,n-1);st.nruns=Math.max(1,Math.min(st.nruns||1,n-1));S.saved=false;save();render()};
+  if(l.a||l.s||l.m||l.x||l.t)ask('Remove run '+n+' and its entries?',go);else{S.runs[cur]=S.runs[cur]||{};go()}}
 function setRun(shId,i,k,v){
   const st=S.stages.find(s=>s.id==cur),sh=S.shooters.find(s=>s.id==shId);
   S.runs[cur]=S.runs[cur]||{};
