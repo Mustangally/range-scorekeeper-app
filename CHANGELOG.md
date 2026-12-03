@@ -1,0 +1,10 @@
+# Changelog
+
+## v1.5: First preserved snapshot (earlier 1.0 to 1.4 builds were not saved)
+
+- Tabs: Setup, Score, Results, Log.
+- Setup: shooters, and stages with name, max rounds, targets, time limit, time floor, penalty percentage, and notes.
+- Score: A hits, subpar hits, misses, extra shots, and time (seconds or m:ss).
+- Scoring: Hit Factor (points / time), stage score as a percentage of the stage winner, time floor, over-limit time penalty, extra-shot and miss penalties.
+- Results: per-stage tables, day total hidden until revealed, Copy for Discord, CSV export.
+- Log: Save to log, drill history, clear log, start new match.
