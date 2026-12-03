@@ -1,5 +1,12 @@
 # Changelog
 
+## v4.0: Scoring rule changes and match-day merging
+
+- Removed the over-limit time penalty. A time limit now scores a run's time as the limit, and targets not hit by the limit count as misses.
+- Time can be turned off per stage for PRS-style, points-only scoring (hits within the time limit).
+- Importing a match can merge into the current match: shooters and drills match by name, differing runs are added, and runs with identical scores ask whether to merge, add separately, or drop.
+- Larger, scrollable tab bar for phones.
+
 ## v3.2: Large rewrite: editing, omitting, import/export, Guide (final snapshot of the 3.x series)
 
 - Edit stages in a match and drills in the library.
