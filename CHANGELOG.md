@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.0: Multiple runs, drill library, improvement tracking
+
+- Multiple runs per shooter on a stage, with a setting for which run counts (best or last).
+- Drill library: save drills and add them to a later match without rebuilding them.
+- Log tab shows each shooter's change from first to latest and from the previous entry on a drill.
+
 ## v1.5: First preserved snapshot (earlier 1.0 to 1.4 builds were not saved)
 
 - Tabs: Setup, Score, Results, Log.
