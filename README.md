@@ -5,17 +5,11 @@ An installable, offline web app for scoring range days with friends. It scores e
 ## Using it
 
 **Installed app (recommended).** Open the GitHub Pages address for this repository in Chrome on your phone, open the menu, and choose Install app (or Add to Home screen). After the first load it works with no signal. Saved data belongs to that web address, so keep the address stable and use the Data tab to export backups. (https://mustangally.github.io/range-scorekeeper-app/)
+Updates reach the phone after you push: open the app once while online, close it, and open it again. The first open fetches the update in the background, and the second open uses it.
 
 **Single file.** `index.html` also works on its own: open it in any browser, or from a file on your phone. Opened from a file, the microphone shot recorder is not available because the browser blocks it.
 
-## Publishing with GitHub Pages
 
-1. On GitHub, open the repository, then Settings, then Pages.
-2. Under Build and deployment, set Source to Deploy from a branch.
-3. Choose the `main` branch and the `/ (root)` folder, then Save.
-4. After a minute the page shows your address: `https://<your-username>.github.io/<repository-name>/`.
-
-Updates reach the phone after you push: open the app once while online, close it, and open it again. The first open fetches the update in the background, and the second open uses it.
 
 ## Files and versions
 
