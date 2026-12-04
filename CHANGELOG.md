@@ -1,5 +1,12 @@
 # Changelog
 
+## v6.0: Installable web app and shot recorder
+
+- Installable web app: added a web app manifest, an offline service worker, and icons. Served from GitHub Pages over HTTPS, the app can be installed from Chrome and works with no signal. The service worker serves the saved copy immediately and refreshes it in the background, so an update shows up on the second open after you push it.
+- Repository layout: `range-scorekeeper.html` is now `index.html` (the page GitHub Pages serves), and `.nojekyll` is added. Versioned copies stay in `versions/`.
+- Shot recorder (Score tab, optional): pick a shooter and press Start to record shots through the microphone, with each shot's time and split. Remove false detections with the x. Sensitivity slider with a level meter and a minimum split setting. Shots are saved with the shooter's run, do not change scoring, and need the app to be opened from its web address, not from a saved file.
+- Guide updated for the shot recorder.
+
 ## v5.1: Match library, Progressive Hit Scoring name, louder alarm
 
 - Match library: save the current match (stages, and optionally shooters) under a name and load it later. Loading into an empty match fills it in; otherwise choose add or replace.

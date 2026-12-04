@@ -1,7 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Range Day Scorekeeper v5.1</title>
+<meta name="theme-color" content="#2f5d50">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Range Day Scorekeeper v6.0</title>
 <style>
 :root{--bg:#f1f4ee;--card:#fff;--ink:#1b241f;--mute:#5d6b63;--line:#cbd4c9;--acc:#2f5d50;--accink:#fff;--bad:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151b18;--card:#1e2723;--ink:#e8eee9;--mute:#9aa9a0;--line:#34423b;--acc:#7fc4ae;--accink:#10201a;--bad:#ff8a80;color-scheme:dark}}
@@ -39,8 +43,9 @@ input.inv{border-color:var(--bad);outline:1px solid var(--bad)}
 textarea{height:140px;font-family:ui-monospace,Menlo,monospace;font-size:.82rem}
 ol,ul{padding-left:20px;margin:6px 0 10px}li{margin:5px 0}summary{cursor:pointer;padding:4px 0}
 table{width:100%;border-collapse:collapse;font-size:.88rem;margin:6px 0}td,th{border-bottom:1px solid var(--line);padding:4px;text-align:left}
+.meter{position:relative;height:14px;background:var(--line);border-radius:7px;overflow:hidden;margin:8px 0}.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);width:0}.meter b{position:absolute;top:0;bottom:0;width:3px;background:var(--bad)}
 </style></head><body><main>
-<h1>Range Day Scorekeeper <span class="hd">v5.1</span></h1>
+<h1>Range Day Scorekeeper <span class="hd">v6.0</span></h1>
 <p class="s">Hit Factor scoring. Points ÷ time, scored as a percentage of each stage winner.</p>
 <nav id="nav"></nav><div id="v"></div>
 </main>
@@ -167,7 +172,7 @@ function stageScores(st){
 function totals(){const t={};S.shooters.forEach(s=>t[s.id]=0);S.stages.filter(s=>!s.omit).forEach(st=>stageScores(st).forEach(x=>t[x.sh.id]+=x.score));return t}
 
 function nav(){const nv=$('#nav');nv.innerHTML=['Setup','Score','Results','Log','Data','Guide'].map(t=>`<button class="${t==tab?'on':''}" onclick="go('${t}')">${t}</button>`).join('');const a=nv.querySelector('.on');if(a)nv.scrollLeft=a.offsetLeft-nv.clientWidth/2+a.offsetWidth/2}
-function go(t){tab=t;render()}
+function go(t){if(t!='Score')shotRelease();tab=t;render()}
 function render(){syncTimers();nav();$('#v').innerHTML={Setup:vSetup,Score:vScore,Results:vResults,Log:vLog,Data:vData,Guide:vGuide}[tab]()}
 function msg(t){const e=$('#st');if(e){e.textContent=t;setTimeout(()=>{e.textContent=''},2500)}}
 function ask(t,fn){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9';d.innerHTML='<div class="card" style="max-width:360px;margin:0"><p style="margin:0 0 12px">'+esc(t)+'</p><div class="row"><button class="b" id="yes">Yes, continue</button><button class="b g" id="no">Cancel</button></div></div>';document.body.appendChild(d);$('#yes').onclick=()=>{d.remove();fn()};$('#no').onclick=()=>d.remove()}
@@ -260,8 +265,98 @@ function vScore(){
   ${N>1?`<div class="row" style="flex-wrap:wrap;margin:8px 0">${Array.from({length:N},(_,k)=>`<button class="chip ${k==i?'on':''}" onclick="cr[cur]=${k};render()">Run ${k+1}${om.includes(k)?' (omitted)':''}</button>`).join('')}</div>`:''}
   <label class="ck"><input type="checkbox" ${om.includes(i)?'checked':''} onchange="omitRun(${i},this.checked)"> Omit ${N>1?'run '+(i+1):'this run'} from totals</label>
   <label class="ck"><input type="checkbox" ${st.omit?'checked':''} onchange="omitDrill(this.checked)"> Omit whole drill from day total</label>
+  ${shotPanel(st)}
   ${S.shooters.map(sh=>{const r=runsOf(st.id,sh.id)[i]||{};return `<div class="card"><b>${esc(sh.name)}</b><div class="g4" style="grid-template-columns:repeat(${cols},1fr)">${F.map(([k,l])=>`<div><label for="${k}${sh.id}">${l}</label><input id="${k}${sh.id}" class="${fieldBad(k,r[k])?'inv':''}" inputmode="${k=='t'?'text':'numeric'}" placeholder="${k=='t'?'m:ss':''}" value="${esc(r[k]??'')}" oninput="setRun('${sh.id}','${k}',this.value)"></div>`).join('')}</div><div class="hf" id="hf${sh.id}">${hfTxt(st,sh)}</div></div>`}).join('')}
   <div class="row" style="flex-wrap:wrap"><button class="b" onclick="nextRun()">${i<N-1?'Go to next run':'Start next run'}</button>${N>1?'<button class="b g" onclick="delRun()">Remove last run</button>':''}</div>`;
+}
+/* SHOT RECORDER */
+const SHOT={ctx:null,stream:null,node:null,iv:null,on:false,thr:.6,gap:.08,t0:0,last:-9,lvl:0,pending:[],sid:null,hid:null,ri:0,who:null,err:'',open:false,html:''};
+const shotsOf=(sid,hid,ri)=>((runsOf(sid,hid)[ri]||{}).shots)||[];
+const shotWho=()=>SHOT.who&&S.shooters.some(s=>s.id==SHOT.who)?SHOT.who:S.shooters[0].id;
+function shotSet(sid,hid,ri,arr){S.runs[sid]=S.runs[sid]||{};const a=runsOf(sid,hid).slice();while(a.length<=ri)a.push({});a[ri]={...a[ri],shots:arr};S.runs[sid][hid]=a;S.saved=false;save()}
+function shotProc(d,pt,sr){
+  let pk=0;
+  for(let i=0;i<d.length;i++){
+    const a=Math.abs(d[i]);if(a>pk)pk=a;
+    if(SHOT.on){const t=pt+i/sr;if(t>=SHOT.t0&&a>=SHOT.thr&&t-SHOT.last>=SHOT.gap){SHOT.pending.push(t-SHOT.t0);SHOT.last=t}}
+  }
+  if(pk>SHOT.lvl)SHOT.lvl=pk;
+}
+function shotFlush(){
+  if(!SHOT.pending.length||SHOT.sid==null)return;
+  const add=SHOT.pending.splice(0);
+  shotSet(SHOT.sid,SHOT.hid,SHOT.ri,[...shotsOf(SHOT.sid,SHOT.hid,SHOT.ri),...add]);
+}
+function shotTick(){
+  shotFlush();
+  const l=$('#shotLvl');if(l)l.style.width=Math.min(100,SHOT.lvl*100)+'%';SHOT.lvl*=.7;
+  const o=$('#shotOut'),st=S.stages.find(s=>s.id==cur);
+  if(o&&st&&S.shooters.length){const h=shotOut(st);if(h!==SHOT.html){SHOT.html=h;o.innerHTML=h}}
+}
+async function shotStart(){
+  const st=S.stages.find(s=>s.id==cur);if(!st)return;
+  const who=shotWho(),ri=cr[cur];
+  const begin=async()=>{
+    SHOT.err='';
+    try{
+      if(!SHOT.ctx){
+        const AC=window.AudioContext||window.webkitAudioContext;
+        if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!AC)throw new Error('This page cannot use the microphone. It needs to be opened from its web address, not from a saved file.');
+        SHOT.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+        SHOT.ctx=new AC();
+        const src=SHOT.ctx.createMediaStreamSource(SHOT.stream);
+        SHOT.node=SHOT.ctx.createScriptProcessor(256,1,1);
+        SHOT.node.onaudioprocess=e=>shotProc(e.inputBuffer.getChannelData(0),e.playbackTime,SHOT.ctx.sampleRate);
+        src.connect(SHOT.node);SHOT.node.connect(SHOT.ctx.destination);
+      }
+      await SHOT.ctx.resume();
+      SHOT.sid=cur;SHOT.hid=who;SHOT.ri=ri;SHOT.pending=[];SHOT.last=-9;
+      shotSet(cur,who,ri,[]);
+      SHOT.t0=SHOT.ctx.currentTime;SHOT.on=true;
+      if(!SHOT.iv)SHOT.iv=setInterval(shotTick,150);
+    }catch(e){
+      const loc=window.location||{protocol:'unknown:'};let dg='page: '+loc.protocol+', secure: '+(window.isSecureContext?'yes':'no');
+      try{const p=await navigator.permissions.query({name:'microphone'});dg+=', mic permission: '+p.state}catch(x){}
+      const local=/^(file|content):/.test(loc.protocol)||!window.isSecureContext;
+      SHOT.err=(e&&e.name=='NotAllowedError'?(local?'The browser will not ask for microphone access on a page opened from a file.':'Microphone permission was denied. Allow it in the browser or Android site settings and try again.'):(e&&e.message)||'Microphone error')+' ['+dg+']';
+      SHOT.on=false;
+    }
+    shotTick();
+  };
+  if(shotsOf(cur,who,ri).length)ask('Replace the shots already recorded for this shooter and run?',begin);else await begin();
+}
+function shotStop(){shotFlush();SHOT.on=false;shotTick()}
+function shotRelease(){
+  shotFlush();SHOT.on=false;
+  if(SHOT.iv){clearInterval(SHOT.iv);SHOT.iv=null}
+  try{if(SHOT.stream)SHOT.stream.getTracks().forEach(k=>k.stop());if(SHOT.ctx)SHOT.ctx.close()}catch(e){}
+  SHOT.ctx=null;SHOT.stream=null;SHOT.node=null;
+}
+function shotDel(k){
+  if(!S.stages.some(s=>s.id==cur))return;
+  shotFlush();const w=shotWho(),a=shotsOf(cur,w,cr[cur]);
+  shotSet(cur,w,cr[cur],a.filter((_,j)=>j!=k));shotTick();
+}
+function shotClear(){
+  ask('Clear all recorded shots for this shooter and run?',()=>{shotFlush();shotSet(cur,shotWho(),cr[cur],[]);shotTick()});
+}
+function shotOut(st){
+  if(SHOT.err)return `<span class="bad">${esc(SHOT.err)}</span>`;
+  const who=shotWho(),ri=cr[st.id],sh=shotsOf(st.id,who,ri);
+  let h=SHOT.on&&SHOT.sid==st.id&&SHOT.hid==who&&SHOT.ri==ri?'<b>Recording...</b> ':'';
+  h+=sh.length?`${sh.length} shot${sh.length==1?'':'s'}${+st.rounds?' (max '+st.rounds+')':''}`:'<span class="hd">No shots recorded. Press Start, then shoot.</span>';
+  if(+st.rounds&&sh.length>st.rounds)h+=`<div class="bad">More shots than the ${st.rounds} allowed. Remove any false detections.</div>`;
+  if(sh.length)h+='<div class="hd" style="margin-top:6px">Remove false detections with the x.</div>'+sh.map((t,k)=>`<div class="item"><span>#${k+1} at ${f2(t)}s${k?' \u00b7 split '+f2(t-sh[k-1])+'s':''}</span><button class="x" aria-label="Remove shot ${k+1}" onclick="shotDel(${k})">\u00d7</button></div>`).join('');
+  return h;
+}
+function shotPanel(st){
+  if(SHOT.on&&(SHOT.sid!=st.id||SHOT.ri!=cr[st.id]))shotStop();
+  const w=shotWho();SHOT.who=w;SHOT.html='';
+  return `<details class="card" ${SHOT.open?'open':''} ontoggle="SHOT.open=this.open"><summary><b>Shot recorder</b> <span class="hd">(uses the microphone)</span></summary>
+  <div class="row" style="margin-top:8px;flex-wrap:wrap"><select id="shotWho" aria-label="Shooter" onchange="SHOT.who=this.value;shotTick()" style="width:auto">${S.shooters.map(s=>`<option value="${s.id}" ${s.id==w?'selected':''}>${esc(s.name)}</option>`).join('')}</select><button class="b" onclick="shotStart()">Start</button><button class="b g" onclick="shotStop()">Stop</button><button class="b g" onclick="shotClear()">Clear</button></div>
+  <div class="meter"><i id="shotLvl"></i><b id="shotThr" style="left:${SHOT.thr*100}%"></b></div>
+  <div class="g4" style="grid-template-columns:1fr 1fr"><div><label for="shotS">Sensitivity (lower = more sensitive)</label><input id="shotS" type="range" min="5" max="95" value="${Math.round(SHOT.thr*100)}" oninput="SHOT.thr=this.value/100;$('#shotThr').style.left=this.value+'%'"></div><div><label for="shotG">Minimum split (ms)</label><input id="shotG" inputmode="numeric" value="${Math.round(SHOT.gap*1000)}" oninput="SHOT.gap=(+this.value||80)/1000"></div></div>
+  <div id="shotOut" style="margin-top:8px">${shotOut(st)}</div></details>`;
 }
 function hfTxt(st,sh){
   const N=st.nruns||1,i=cr[st.id]??N-1,rs=runsOf(st.id,sh.id),r=rs[i]||{},o=st.off||{},om=st.omitRuns||[],tm=!noTime(st);
@@ -366,7 +461,7 @@ function vGuide(){
   +sec('4. Time rules',`<ul><li><b>Time floor.</b> Set a floor (for example, 1.5 seconds on short stages). Any time below it scores as the floor, so a lucky fast run can't skew the ratio. It just prevents egregious HF shifts, such as someone finishing a full minute faster on a 2-minute drill by luck. A floor is hard to set for longer stages or new drills, so play it by ear.</li><li><b>Time limit.</b> Shooters stop when time runs out. Any target not hit by the limit counts as a miss, and a time over the limit scores as the limit. There is no time penalty.</li><li><b>PRS-style stages.</b> Turn time off. The stage is scored on points only: the hits made within the time limit. Recording time is optional.</li><li><b>Precision rifle stages.</b> Set a time limit plus the minimum time floor to prevent HF skew.</li></ul>`)
   +sec('5. Anti-gaming checklist',`<ul><li>Round counts are fixed and every target must be engaged.</li><li>Extra shot and miss penalties are on for close stages. Spraying at a hard target doesn't work, since a miss costs you the points you didn't earn plus the penalty.</li><li>Floor and time cap are set where needed.</li><li>Scored runs are declared in advance: how many, and which one counts.</li></ul>`)
   +sec('6. Set up the match in the app',`<ol><li><b>Setup tab:</b> add the shooters.</li><li><b>Add each stage</b> with its fields and scored factors. Factors start unticked (except Time), so tick the ones you want. A time limit, floor, or max round count does nothing unless its factor is ticked.</li><li><b>Library:</b> new stages save to the library by default, so you can add the same drill to a later match. You can edit stages and library drills at any time.</li><li><b>Match library:</b> once your stages are added, name the match and tap Save match. Later, Load adds all its stages (and shooters, if you included them) in one tap. Export shares a saved match, and the Data tab imports it.</li><li><b>Share the match:</b> Copy for Discord or Download text file sends shooters an outline of the drills and scoring.</li><li><b>Time entry:</b> type seconds (95) or minutes:seconds (1:35.5). In the time limit and floor fields, a plain 30 means 30 seconds.</li></ol>`)
-  +sec('7. Run the match',`<ol><li><b>Score tab:</b> pick a stage and enter each shooter's hits and time. Warnings flag extra shots, missing rounds, and over-limit times.</li><li><b>Extra runs:</b> when everyone has finished a run, tap Start next run. It applies to all shooters and never starts on its own. The run buttons at the top let you go back.</li><li><b>Flawed drill?</b> Omit the run, or the whole drill, from the day total.</li><li><b>Entry checks.</b> Hits, misses, and extra shots must be whole numbers, 0 or more. Times must be positive seconds or m:ss. A run with an invalid entry is highlighted and left out of scoring until fixed. PHS hit counts can't exceed the stage's target count.</li><li><b>Keep standings quiet.</b> Don't post standings or running totals during the day.</li></ol>`)
+  +sec('7. Run the match',`<ol><li><b>Score tab:</b> pick a stage and enter each shooter's hits and time. Warnings flag extra shots, missing rounds, and over-limit times.</li><li><b>Extra runs:</b> when everyone has finished a run, tap Start next run. It applies to all shooters and never starts on its own. The run buttons at the top let you go back.</li><li><b>Flawed drill?</b> Omit the run, or the whole drill, from the day total.</li><li><b>Entry checks.</b> Hits, misses, and extra shots must be whole numbers, 0 or more. Times must be positive seconds or m:ss. A run with an invalid entry is highlighted and left out of scoring until fixed. PHS hit counts can't exceed the stage's target count.</li><li><b>Shot recorder (optional):</b> open the Shot recorder on the Score tab, choose the shooter, and press Start. It listens through the microphone and records each shot with its time and split. Tap the x beside a shot to remove a false detection. Set the sensitivity so a shot crosses the red line on the meter. It needs microphone permission and works when the app is opened from its web address (installed or in the browser), not from a saved file.</li><li><b>Keep standings quiet.</b> Don't post standings or running totals during the day.</li></ol>`)
   +sec('8. After the match',`<ol><li><b>Post results in order:</b> individual drill results first (HF and stage score for each drill), then the day total after the final stage is scored. The app keeps the day total hidden until you tap Reveal day total. Results shows how many stages are fully scored and warns before you reveal an incomplete match.</li><li><b>Save to log</b> records each shooter's counted run by drill: shooter, date, and raw HF. Omitted drills aren't saved.</li><li><b>Export</b> from Results or Log: Copy for Discord, Copy as CSV, or Download Excel file. Exports include the drill name, parameters, notes, and penalties applied.</li><li><b>Start new match</b> clears shooters, stages, and scores. The library and drill log stay.</li><li><b>Back up regularly.</b> The Data tab exports and imports your setup, library, and history, and Download next to Everything saves a full backup you can keep in Google Drive. Data lives on this phone only, so a cleared browser can wipe it.</li></ol><p><b>Tracking over time.</b> Raw HF is the number to track. Stage scores (the 0-100 percentages) only compare shooters on the same day. When you repeat a drill, compare against your own previous HF. The Log tab matches drills by name, so keep names identical.</p><p>The day total is optional bragging rights. The drill log is what matters.</p>`)
 }
 /* DATA */
@@ -498,4 +593,5 @@ function vData(){
   <h2>Storage</h2><p class="s">${P?'This browser has marked the data as persistent. ':'The browser has not marked this data as persistent. '}It is still lost if you clear site data or uninstall Chrome, so export your history now and then.${S.lastExport?' Last export: '+S.lastExport+'.':' You have not exported yet.'}</p>`;
 }
 loadTimers();render();
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
 </script></body></html>
