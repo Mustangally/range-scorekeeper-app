@@ -4,7 +4,7 @@ An installable, offline web app for scoring range days with friends. It scores e
 
 ## Using it
 
-**Installed app (recommended).** Open the GitHub Pages address for this repository in Chrome on your phone, open the menu, and choose Install app (or Add to Home screen). After the first load it works with no signal. Saved data belongs to that web address, so keep the address stable and use the Data tab to export backups.
+**Installed app (recommended).** Open the GitHub Pages address for this repository in Chrome on your phone, open the menu, and choose Install app (or Add to Home screen). After the first load it works with no signal. Saved data belongs to that web address, so keep the address stable and use the Data tab to export backups. (https://mustangally.github.io/range-scorekeeper-app/)
 
 **Single file.** `index.html` also works on its own: open it in any browser, or from a file on your phone. Opened from a file, the microphone shot recorder is not available because the browser blocks it.
 
