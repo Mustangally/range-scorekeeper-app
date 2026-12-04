@@ -1,29 +1,144 @@
 # Range Day Scorekeeper
 
-An installable, offline web app for scoring range days with friends. It scores each stage with Hit Factor (points / time), converts each stage to a percentage of the stage winner, and adds the stages up for a day total. It also keeps a stage library, a match library, and a drill history so you can track your own improvement over time.
+Score a range day with friends, phone in hand. The app works out Hit Factor for every shooter, ranks each stage, adds up a day total, and keeps a history so you can see yourself improve. It also has a stage library, a match library, a countdown timer, and an optional microphone shot recorder.
 
-## Using it
+It works with no signal once it has loaded once.
 
-**Installed app (recommended).** Open the GitHub Pages address for this repository in Chrome on your phone, open the menu, and choose Install app (or Add to Home screen). After the first load it works with no signal. Saved data belongs to that web address, so keep the address stable and use the Data tab to export backups. (https://mustangally.github.io/range-scorekeeper-app/)
-Updates reach the phone after you push: open the app once while online, close it, and open it again. The first open fetches the update in the background, and the second open uses it.
+**Open it here:** https://mustangally.github.io/range-scorekeeper-app/
 
-**Single file.** `index.html` also works on its own: open it in any browser, or from a file on your phone. Opened from a file, the microphone shot recorder is not available because the browser blocks it.
+---
 
+## Get it on your phone
 
+1. Open the address above in **Chrome**.
+2. Open the Chrome menu and tap **Install app** (or **Add to Home screen**).
+3. Open it once while online. After that it works offline.
 
-## Files and versions
+> **Keep the web address the same.** Your data is stored under that address on that phone. Opening the app from a different address or a saved file starts you with empty data.
 
+*Prefer a single file?* `index.html` also works on its own: open it in any browser. Opened from a file, the shot recorder is not available because the browser blocks microphone access.
+
+---
+
+## Run a range day in 5 steps
+
+The tabs along the top go in order: **Setup → Score → Results → Log → Data → Guide**.
+
+### 1. Setup tab: add shooters
+Type each name and tap **Add shooter**.
+
+### 2. Setup tab: add stages
+Give each drill a name and fill in only what applies:
+
+| Field | What it does |
+|---|---|
+| Max rounds | Shots allowed. Extras can cost −5 each. |
+| Targets/Hits | How many targets the stage has. |
+| Time limit | When the shooter must stop. |
+| Floor | Fastest time that will count. |
+| If a shooter has several runs | Best run, last run, or all runs combined. |
+
+Time can be typed as seconds (`95`) or minutes:seconds (`1:35.5`).
+
+**Then tick the "Scored factors" you want.** Hits and time count by default. Subpar, misses, extra shots, floor and limit are all **off until you tick them**, and a limit or floor you type in does nothing if its box isn't ticked.
+
+Tap **Add stage**. New stages are saved to your **Stage library** automatically, so you can reuse them later.
+
+> **Shortcut:** once your stages are in, type a name under **Match library** and tap **Save match**. Next time, tap **Load** to bring back the whole setup in one go.
+
+### 3. Score tab: enter results
+1. Pick the stage from the dropdown.
+2. If the stage has a time limit, use the on-screen **countdown timer**. It sounds an alarm when time is up. Tap **Play test alarm** on the Guide tab before the first shooter.
+3. For each shooter enter **A hits**, **Subpar**, **Miss**, **Extra shots**, and **Time**.
+4. The shooter's Hit Factor appears under their name as you type. Red warnings tell you if something is off, such as the wrong round count or a time over the limit.
+5. For another go on the same stage, tap **Start next run**. It adds a run for everyone. The **Run 1 / Run 2** buttons let you go back.
+
+**Important:** the app does not count unengaged targets for you. Enter every target a shooter didn't hit as a **Miss**.
+
+Made a mess of a run or a drill? Tick **Omit this run from totals** or **Omit whole drill from day total**.
+
+*Optional:* the **Shot recorder** listens through the microphone and logs each shot's time and split. Choose the shooter, tap **Start**, and shoot. Adjust **Sensitivity** until shots cross the line on the meter, and tap the **×** to delete false detections.
+
+### 4. Results tab: see who won
+- Each stage shows every shooter's points, time, Hit Factor, and stage score.
+- The **day total is hidden** so standings don't change how people shoot mid-day. When all stages are done, tap **Reveal day total**.
+- **Copy for Discord**, **Download Excel file**, or **Copy as CSV** to share the results.
+
+### 5. Results tab: save it
+Tap **Save to log** to record everyone's scores in the history. Then **Start new match** to clear shooters, stages and scores for the next day. Your library and log stay.
+
+---
+
+## How scoring works
+
+| | Points |
+|---|---|
+| Top hit (A) | 5 |
+| Subpar hit | 2 |
+| Miss or unengaged target | −5 |
+| Each shot over max rounds | −5 |
+
+A stage can't score below 0.
+
+- **Hit Factor (HF)** = points ÷ time
+- **Stage score** = 100 × (your HF ÷ the stage winner's HF). The winner gets 100.
+- **Day total** = all stage scores added up. Every stage is worth the same.
+
+Worked example: Kevin scores 38 points in 9.5 s (HF 4.00 → **100**). Ryan scores 42 points in 12.0 s (HF 3.50 → **87.5**).
+
+**Time options**
+- **Time limit:** a run that goes over is scored as exactly the limit, and any target not hit by then counts as a miss. There is no extra time penalty.
+- **Time floor:** a time faster than the floor is scored as the floor, which stops a lucky-fast run from skewing results.
+- **Points only (PRS-style):** untick "Time counts" to score on hits made within the time limit.
+
+**Progressive Hit Scoring (PHS):** a per-stage option worth up to 4 points per target. A first-round hit scores 3, second-round 2, third-round 1, and an optional follow-up adds 1. Shots after time expires score 0, and time doesn't count.
+
+---
+
+## Track your progress
+
+The **Log** tab lists each shooter's Hit Factor for every drill, by date. It shows your **best**, and the **% change from first to latest**.
+
+- Track **raw Hit Factor** over time. Stage scores (the 0–100 numbers) only compare shooters on the same day.
+- Drills are matched **by name**, so keep names identical when you repeat a drill.
+
+---
+
+## Back up your data
+
+Everything is stored **on your phone only**. Clearing browser data or uninstalling Chrome erases it.
+
+1. Go to the **Data** tab.
+2. Next to **Everything**, tap **Download** and keep the file somewhere safe (such as Google Drive).
+3. To restore or combine data from another phone, use **Import**. Your library and history are merged, never overwritten, and you're asked before anything conflicts.
+
+To share a match with friends, use **Share the match** (Setup tab) to send an outline of the drills and scoring, or **Export** a saved match so they can import it.
+
+---
+
+## Quick tips
+
+- Agree before the day starts on how many runs each shooter gets and which one counts.
+- Don't post standings during the match. Post stage results first, then the day total.
+- Test the timer alarm on the phone you'll use at the range, with the volume up and silent mode off.
+- Export a backup after every range day.
+- The **Guide** tab inside the app has a longer match-building walkthrough.
+
+---
+
+## For developers
+
+**Updates.** After you push a change, open the installed app once while online, close it, and open it again. The first open fetches the update in the background, and the second open uses it.
+
+**Files**
 - `index.html` is always the latest version, and is the page GitHub Pages serves.
 - `manifest.webmanifest`, `sw.js`, and `icons/` make it installable and offline-capable.
 - `versions/range-scorekeeper-vX.Y.html` is every preserved version, one file each.
 - Each version is also a git tag (`v1.5`, `v2.0`, and so on), so `git checkout v4.0` shows that version.
-- `CHANGELOG.md` lists what changed in each version, newest first.
+- [`CHANGELOG.md`](CHANGELOG.md) lists what changed in each version, newest first.
 
-## Versioning rules
-
+**Versioning rules**
 - **Major (X):** a change to scoring rules, to how data is saved, or to how the app is delivered and installed, where it could change old results, break old exports, or move where data lives.
 - **Minor (Y):** a new feature, a screen or wording change, or a fix that leaves existing scoring and saved data alone.
 
-## About the history
-
-Versions 1.0 to 1.4 were not preserved, so history starts at v1.5. Versions 2.0 and 4.0 were rebuilt by replaying the recorded changes onto the preceding snapshot. The 3.x series is represented by its final snapshot (v3.2). Snapshots are kept exactly as they were, so version labels appear inside the page only from v4.2 onward. The filename carries the version for earlier ones. Until v5.1 the latest file was named `range-scorekeeper.html`; from v6.0 it is `index.html`. Commit dates show when this repository was created, not when each version was made.
+**About the history.** Versions 1.0 to 1.4 were not preserved, so history starts at v1.5. Versions 2.0 and 4.0 were rebuilt by replaying the recorded changes onto the preceding snapshot. The 3.x series is represented by its final snapshot (v3.2). Snapshots are kept exactly as they were, so version labels appear inside the page only from v4.2 onward. The filename carries the version for earlier ones. Until v5.1 the latest file was named `range-scorekeeper.html`; from v6.0 it is `index.html`. Commit dates show when this repository was created, not when each version was made.
