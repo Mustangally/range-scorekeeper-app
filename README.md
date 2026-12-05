@@ -33,7 +33,8 @@ Give each drill a name and fill in only what applies:
 | Field | What it does |
 |---|---|
 | Max rounds | Shots allowed. Extras can cost −5 each. |
-| Targets/Hits | How many targets the stage has. |
+| Targets | How many targets the stage has. |
+| Hits per target | One number for every target (2), or a list for different targets (1,1,1,2). A list sets the number of targets. |
 | Time limit | When the shooter must stop. |
 | Floor | Fastest time that will count. |
 | If a shooter has several runs | Best run, last run, or all runs combined. |
@@ -53,11 +54,11 @@ Tap **Add stage**. New stages are saved to your **Stage library** automatically,
 4. The shooter's Hit Factor appears under their name as you type. Red warnings tell you if something is off, such as the wrong round count or a time over the limit.
 5. For another go on the same stage, tap **Start next run**. It adds a run for everyone. The **Run 1 / Run 2** buttons let you go back.
 
-**Important:** the app does not count unengaged targets for you. Enter every target a shooter didn't hit as a **Miss**.
+**Unhit targets count as misses automatically.** When a stage has **Targets** set, targets a shooter didn't hit are counted as misses once you finalize the run. A run is finalized when you tap **Start next run**, tick **Finalize run**, reveal the day total, or save to the log. You only enter **Miss** for shots that were fired and missed. On stages where a target needs more than one hit, tap **Hits by target** under a shooter to record the hits on each target.
 
 Made a mess of a run or a drill? Tick **Omit this run from totals** or **Omit whole drill from day total**.
 
-*Optional:* the **Shot recorder** listens through the microphone and logs each shot's time and split. Choose the shooter, tap **Start**, and shoot. Adjust **Sensitivity** until shots cross the line on the meter, and tap the **×** to delete false detections.
+*Optional:* the **Shot recorder** listens through the microphone and logs each shot's time and split. Choose the shooter, tap **Start**, and shoot. Adjust **Sensitivity** until shots cross the line on the meter, and tap the **×** to delete false detections. **Start delay** (0 to 10 seconds) waits that long before a start beep, and **Randomize** picks a random wait between 1 second and the delay. Shot times are measured from the beep.
 
 ### 4. Results tab: see who won
 - Each stage shows every shooter's points, time, Hit Factor, and stage score.

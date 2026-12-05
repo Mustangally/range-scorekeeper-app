@@ -1,5 +1,14 @@
 # Changelog
 
+## v7.0: Automatic unengaged misses, hits per target, shot recorder start delay
+
+- Unengaged targets are now counted as misses automatically when a run is finalized. A run is finalized when you tap Start next run, tick Finalize run, reveal the day total, or save to the log. This applies to stages with Targets set and misses scored. You now enter Miss only for shots that were fired and missed.
+- Targets and hits are split in Setup: Targets, plus Hits per target. Hits per target takes one number for every target (2) or a list for different targets (1,1,1,2), and a list sets the number of targets.
+- Hits by target on the Score tab, shown only for stages where a target needs more than one hit. Per-target hits set A hits automatically and let the app find exactly which targets were left unhit. Entries over what a target needs are flagged and the run is not scored until fixed.
+- Shot recorder now uses AudioWorklet, the replacement for the deprecated ScriptProcessorNode, so shot detection runs off the main thread.
+- Shot recorder start delay: 0 to 10 seconds, with a 2,500 Hz start beep and a Randomize option (a random wait between 1 second and the delay). Shot times are measured from the beep, and the settings are remembered.
+- Guide and README updated.
+
 ## v6.0: Installable web app and shot recorder
 
 - Installable web app: added a web app manifest, an offline service worker, and icons. Served from GitHub Pages over HTTPS, the app can be installed from Chrome and works with no signal. The service worker serves the saved copy immediately and refreshes it in the background, so an update shows up on the second open after you push it. https://mustangally.github.io/range-scorekeeper-app/
