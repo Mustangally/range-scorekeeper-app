@@ -25,7 +25,7 @@ It works with no signal once it has loaded once.
 Open the page menu with the **☰ button** in the upper left. The pages go in order: **Setup → Score → Results → Log → Library → Data → Guide**.
 
 ### 1. Setup page: add shooters
-Open **Setup** (the Match Setup page). Type each name under **Shooters** and tap **Add shooter**. Tap **Shooters** to collapse the list.
+Open **Setup** (the Match Setup page). Type each name under **Shooters** and tap **Add shooter**. Tap **Shooters** to open or close the list.
 
 ### 2. Setup page: add stages
 Tap **Add stage**. This opens the stage screen. Give the stage a name and fill in only what applies:
@@ -53,9 +53,9 @@ Tap **Add stage**. New stages are saved to your **Stage library** automatically 
 2. If the stage has a time limit, use the on-screen **countdown timer**. It sounds an alarm when time is up. Tap **Play test alarm** on the Guide tab before the first shooter.
 3. For each shooter enter **A hits**, **Subpar**, **Miss**, **Extra shots**, and **Time**.
 4. The shooter's Hit Factor appears under their name as you type. Red warnings tell you if something is off, such as the wrong round count or a time over the limit.
-5. For another go on the same stage, tap **Start next run**. It adds a run for everyone. The **Run 1 / Run 2** buttons let you go back.
+5. For another go, tap **+** at the bottom right of a shooter's box. It adds a run for that shooter only. Their **Run 1 / Run 2** buttons let you go back, and **Run options** holds Omit, Finalize and Remove.
 
-**Unhit targets count as misses automatically.** When a stage has **Targets** set, targets a shooter didn't hit are counted as misses once you finalize the run. A run is finalized when you tap **Start next run**, tick **Finalize run**, reveal the day total, or save to the log. You only enter **Miss** for shots that were fired and missed. On stages where a target needs more than one hit, tap **Hits by target** under a shooter to record the hits on each target.
+**Unhit targets count as misses automatically.** When a stage has **Targets** set, targets a shooter didn't hit are counted as misses once you finalize the run. A run is finalized when you tap **+** for that shooter, tick **Finalize run**, reveal the day total, or save to the log. You only enter **Miss** for shots that were fired and missed. On stages where a target needs more than one hit, tap **Hits by target** under a shooter to record the hits on each target.
 
 Made a mess of a run or a drill? Tick **Omit this run from totals** or **Omit whole drill from day total**.
 

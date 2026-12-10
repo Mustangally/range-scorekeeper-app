@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>Range Day Scorekeeper v1.0.0</title>
+<title>Range Day Scorekeeper v1.1.0</title>
 <style>
 :root{--bg:#f1f4ee;--card:#fff;--ink:#1b241f;--mute:#5d6b63;--line:#cbd4c9;--acc:#2f5d50;--accink:#fff;--bad:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151b18;--card:#1e2723;--ink:#e8eee9;--mute:#9aa9a0;--line:#34423b;--acc:#7fc4ae;--accink:#10201a;--bad:#ff8a80;color-scheme:dark}}
@@ -54,6 +54,7 @@ table{width:100%;border-collapse:collapse;font-size:.88rem;margin:6px 0}td,th{bo
 #nav button{padding:14px 16px;text-align:left;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-size:1rem;font-weight:600}
 .banner{background:var(--bad);color:#fff;padding:10px 14px;font-weight:600}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);max-width:90vw;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;z-index:50;font-size:.92rem}
+.foot{display:flex;gap:8px;align-items:flex-end;margin-top:8px}.foot details{flex:1}.plus{flex:none;width:44px;height:44px;padding:0;font-size:1.6rem;line-height:1}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .sec{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0}.sec>summary{padding:8px 0;font-size:1rem}.sec .sec{background:var(--bg)}
 .h2row{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -63,7 +64,7 @@ button.x{min-width:40px;min-height:40px}button.sm{min-height:38px}input,select,t
 </style></head><body>
 <header id="top"><button id="menuBtn" class="menu" aria-label="Open menu" aria-expanded="false" aria-controls="drawer" onclick="openMenu()">&#9776;</button><h1 id="pageTitle" class="ptitle">Match Setup</h1></header>
 <div id="scrim" class="scrim" onclick="closeMenu()"></div>
-<aside id="drawer" class="drawer" aria-label="Main menu" aria-hidden="true"><div class="dh"><b>Range Day Scorekeeper</b><span class="hd">v1.0.0</span></div><nav id="nav" aria-label="Pages"></nav></aside>
+<aside id="drawer" class="drawer" aria-label="Main menu" aria-hidden="true"><div class="dh"><b>Range Day Scorekeeper</b><span class="hd">v1.1.0</span></div><nav id="nav" aria-label="Pages"></nav></aside>
 <div id="banner" class="banner" role="alert" hidden></div>
 <main><div id="v"></div></main>
 <div id="toast" class="toast" role="status" hidden></div><div id="live" class="sr" aria-live="polite"></div>
@@ -75,7 +76,7 @@ let toastT=null;
 function banner(x){const b=$('#banner');if(b){b.textContent=x||'';b.hidden=!x}}
 const save=()=>{try{localStorage.setItem('rds',JSON.stringify(S));banner('')}catch(e){banner('Could not save to this device. Storage may be full or blocked. Export a backup from the Data tab now, or this match may be lost.')}};
 let tab='Setup',cur=null,ed=null,cr={},P=null,DRAFT=null,lastFocus=null;const UI={};
-const uiOpen=k=>UI[k]!==false,uiSet=(k,v)=>{UI[k]=!!v};
+const uiOpen=k=>UI[k]===true,uiSet=(k,v)=>{UI[k]=!!v};
 const timers={};let timerTick=null,audioCtx=null;
 const TKEY='rds_timers';
 const timerText=t=>{t=Math.max(0,t);const m=Math.floor(t/60),sec=Math.floor(t%60),ds=Math.floor((t%1)*10);return m+':'+String(sec).padStart(2,'0')+'.'+ds};
@@ -189,7 +190,10 @@ const planTotal=st=>hitsPlan(st).reduce((a,b)=>a+b,0);
 const multiHit=st=>hitsPlan(st).some(x=>x>1);
 const uq=a=>[...new Set(a.map(x=>String(x||'').trim()).filter(Boolean))];
 const tgtDesc=s=>{const p=hitsPlan(s);if(!p.length)return'';const same=p.every(x=>x===p[0]);let h=p.length+' target'+(p.length>1?'s':'')+(same?(p[0]>1?', '+p[0]+' hits each':''):' ('+p.join(',')+' hits)');if(Array.isArray(s.tg)){const zs=uq(s.tg.map(x=>x.size)),ds=uq(s.tg.map(x=>x.dist));if(zs.length)h+=', '+(zs.length>2?zs.slice(0,2).join('/')+'/...':zs.join('/'));if(ds.length)h+=', at '+(ds.length>3?ds.slice(0,3).join('/')+'/...':ds.join('/'))}return h};
-const isFin=(st,i)=>(st.fin||[]).includes(i);
+const isFin=(st,i,sh)=>(st.fin||[]).includes(i)||!!(runsOf(st.id,sh.id)[i]||{}).fin;
+const isOm=(st,i,sh)=>(st.omitRuns||[]).includes(i)||!!(runsOf(st.id,sh.id)[i]||{}).omit;
+const nOf=(sid,hid)=>Math.max(1,runsOf(sid,hid).length);
+const runIdx=(sid,hid)=>{const n=nOf(sid,hid),v=cr[sid+'|'+hid];return v==null||v>=n?n-1:v};
 const thTot=(st,r)=>hitsPlan(st).reduce((a,q,j)=>a+Math.min(q,Math.max(0,parseInt((r.th||[])[j],10)||0)),0);
 const derA=(st,r)=>Math.max(0,thTot(st,r)-((st.off&&st.off.s)?0:+r.s||0));
 const thBad=(q,v)=>{v=String(v??'').trim();return v!==''&&(!/^\d+$/.test(v)||+v>q)};
@@ -212,8 +216,8 @@ function calcRun(st,r,fin){
   return{pts,t,hf:tm?pts/t:pts,over,raw,pn,auto,short};
 }
 function calc(st,sh){
-  const om=st.omitRuns||[],tm=!noTime(st);
-  const ok=runsOf(st.id,sh.id).map((r,i)=>om.includes(i)?null:calcRun(st,r,isFin(st,i))).map((c,i)=>c&&{...c,run:i+1}).filter(Boolean);
+  const tm=!noTime(st);
+  const ok=runsOf(st.id,sh.id).map((r,i)=>isOm(st,i,sh)?null:calcRun(st,r,isFin(st,i,sh))).map((c,i)=>c&&{...c,run:i+1}).filter(Boolean);
   if(!ok.length)return null;
   if(st.count=='all'){const pts=ok.reduce((s,c)=>s+c.pts,0),t=ok.reduce((s,c)=>s+c.t,0);return{pts,t,hf:tm?pts/t:pts,over:ok.some(c=>c.over),run:'all',pn:ok.length>1?ok.map(c=>c.pn&&'R'+c.run+' '+c.pn).filter(Boolean).join(' | '):ok[0].pn}}
   return st.count=='last'?ok[ok.length-1]:ok.reduce((b,c)=>c.hf>b.hf?c:b);
@@ -423,22 +427,16 @@ function saveMatchToLib(){
 function vScore(){
   if(!S.shooters.length||!S.stages.length)return '<div class="card">Add at least one shooter and one stage in Setup first.</div>';
   if(!S.stages.find(s=>s.id==cur))cur=S.stages[0].id;
-  const st=S.stages.find(s=>s.id==cur),N=st.nruns||1,o=st.off||{},x=!!+st.rounds&&!o.x;
-  if(cr[cur]==null||cr[cur]>=N)cr[cur]=N-1;
-  const i=cr[cur],om=st.omitRuns||[];
+  const st=S.stages.find(s=>s.id==cur),o=st.off||{},x=!!+st.rounds&&!o.x;
   const F=st.cadre?[['c1','1st-round hits'],['c2','2nd-round hits'],['c3','3rd-round hits'],['cf','Follow-up (F)'],['t','Time (optional)']]:[['a','A hits'],...(o.s?[]:[['s','Subpar']]),...(o.m?[]:[['m',planTotal(st)?'Miss':'Miss + unengaged']]),...(x?[['x','Extra shots']]:[]),['t',o.t?'Time (optional)':'Time']],cols=F.length>4?3:F.length;
   return `<select id="sel" onchange="cur=this.value;render()" aria-label="Stage">${S.stages.map(s=>`<option value="${s.id}" ${s.id==cur?'selected':''}>${esc(s.name)}${s.omit?' (omitted)':''}</option>`).join('')}</select>
   ${st.cadre?'<p class="s" style="margin-top:8px">PHS: 1st-round hit = 3, 2nd = 2, 3rd = 1, follow-up (F) = +1. Count only hits made before time expires. Time is optional.</p>':''}<p class="s" style="margin-top:8px;${st.cadre?'display:none':''}">A = 5 pts${o.s?'':', Subpar = 2'}${o.m?'':', Miss = \u22125'}.${x?' Each extra shot over '+st.rounds+' rounds = \u22125.':''}${o.m?'':(planTotal(st)?' Targets not hit count as misses when you finalize the run.':' Enter any unengaged target under Miss. Add targets to the stage and the app counts them for you.')} Time: seconds (95) or m:ss (1:35.5).</p>
   ${stDesc(st,true)?`<p class="s"><b>${esc(stDesc(st,true))}</b></p>`:''}
   ${st.note?`<p class="s">Notes: ${esc(st.note)}</p>`:''}
   ${+st.limit>0&&(st.cadre||!o.l)?timerMarkup(st):''}
-  ${N>1?`<div class="row" style="flex-wrap:wrap;margin:8px 0">${Array.from({length:N},(_,k)=>`<button class="chip ${k==i?'on':''}" onclick="cr[cur]=${k};render()">Run ${k+1}${om.includes(k)?' (omitted)':''}</button>`).join('')}</div>`:''}
-  <label class="ck"><input type="checkbox" ${om.includes(i)?'checked':''} onchange="omitRun(${i},this.checked)"> Omit ${N>1?'run '+(i+1):'this run'} from totals</label>
   <label class="ck"><input type="checkbox" ${st.omit?'checked':''} onchange="omitDrill(this.checked)"> Omit whole drill from day total</label>
-  ${(!st.cadre&&!o.m&&planTotal(st))?`<label class="ck"><input type="checkbox" ${isFin(st,i)?'checked':''} onchange="finRun(${i},this.checked)"> Finalize ${N>1?'run '+(i+1):'this run'}: targets not hit count as misses</label>`:''}
   ${shotPanel(st)}
-  ${S.shooters.map(sh=>{const r=runsOf(st.id,sh.id)[i]||{},ro=hasTh(r)&&!st.cadre&&hitsPlan(st).length>0;return `<div class="card"><b>${esc(sh.name)}</b><div class="g4" style="grid-template-columns:repeat(${cols},1fr)">${F.map(([k,l])=>`<div><label for="${k}${sh.id}">${l}</label><input id="${k}${sh.id}" class="${fieldBad(k,r[k])?'inv':''}" inputmode="${k=='t'?'text':'numeric'}" placeholder="${k=='t'?'m:ss':''}" value="${esc(ro&&k=='a'?derA(st,r):(r[k]??''))}" ${ro&&k=='a'?'readonly title="Calculated from the hits by target"':''} oninput="setRun('${sh.id}','${k}',this.value)"></div>`).join('')}</div>${multiHit(st)&&!st.cadre?byTargetHtml(st,sh,r,i):''}<div class="hf" id="hf${sh.id}">${hfTxt(st,sh)}</div></div>`}).join('')}
-  <div class="row" style="flex-wrap:wrap"><button class="b" onclick="nextRun()">${i<N-1?'Go to next run':'Start next run'}</button>${N>1?'<button class="b g" onclick="delRun()">Remove last run</button>':''}</div>`;
+  ${S.shooters.map(sh=>{const i=runIdx(st.id,sh.id),N=nOf(st.id,sh.id),r=runsOf(st.id,sh.id)[i]||{},ro=hasTh(r)&&!st.cadre&&hitsPlan(st).length>0;return `<div class="card"><b>${esc(sh.name)}</b>${N>1?runChips(st,sh,i,N):''}<div class="g4" style="grid-template-columns:repeat(${cols},1fr)">${F.map(([k,l])=>`<div><label for="${k}${sh.id}">${l}</label><input id="${k}${sh.id}" class="${fieldBad(k,r[k])?'inv':''}" inputmode="${k=='t'?'text':'numeric'}" placeholder="${k=='t'?'m:ss':''}" value="${esc(ro&&k=='a'?derA(st,r):(r[k]??''))}" ${ro&&k=='a'?'readonly title="Calculated from the hits by target"':''} oninput="setRun('${sh.id}','${k}',this.value)"></div>`).join('')}</div>${multiHit(st)&&!st.cadre?byTargetHtml(st,sh,r,i):''}<div class="hf" id="hf${sh.id}">${hfTxt(st,sh)}</div>${runFoot(st,sh,i,N)}</div>`}).join('')}`;
 }
 /* SHOT RECORDER */
 const SHOT_WORKLET=`class ShotDetector extends AudioWorkletProcessor{
@@ -484,7 +482,7 @@ function shotTick(){
 }
 async function shotStart(){
   const st=S.stages.find(s=>s.id==cur);if(!st)return;
-  const who=shotWho(),ri=cr[cur];
+  const who=shotWho(),ri=runIdx(cur,who);
   const begin=async()=>{
     SHOT.err='';
     try{
@@ -531,15 +529,15 @@ function shotRelease(){
 }
 function shotDel(k){
   if(!S.stages.some(s=>s.id==cur))return;
-  shotFlush();const w=shotWho(),a=shotsOf(cur,w,cr[cur]);
-  shotSet(cur,w,cr[cur],a.filter((_,j)=>j!=k));shotTick();
+  shotFlush();const w=shotWho(),a=shotsOf(cur,w,runIdx(cur,w));
+  shotSet(cur,w,runIdx(cur,w),a.filter((_,j)=>j!=k));shotTick();
 }
 function shotClear(){
-  ask('Clear all recorded shots for this shooter and run?',()=>{shotFlush();shotSet(cur,shotWho(),cr[cur],[]);shotTick()});
+  ask('Clear all recorded shots for this shooter and run?',()=>{shotFlush();shotSet(cur,shotWho(),runIdx(cur,shotWho()),[]);shotTick()});
 }
 function shotOut(st){
   if(SHOT.err)return `<span class="bad">${esc(SHOT.err)}</span>`;
-  const who=shotWho(),ri=cr[st.id],sh=shotsOf(st.id,who,ri),rec=SHOT.on&&SHOT.sid==st.id&&SHOT.hid==who&&SHOT.ri==ri;
+  const who=shotWho(),ri=runIdx(st.id,who),sh=shotsOf(st.id,who,ri),rec=SHOT.on&&SHOT.sid==st.id&&SHOT.hid==who&&SHOT.ri==ri;
   let h=rec?(SHOT.ctx&&SHOT.ctx.currentTime<SHOT.t0?'<b>Get ready...</b> ':'<b>Recording...</b> '):'';
   h+=sh.length?`${sh.length} shot${sh.length==1?'':'s'}${+st.rounds?' (max '+st.rounds+')':''}`:(rec?'':'<span class="hd">No shots recorded. Press Start'+(SHOT.delay>0?'. A beep sounds after the delay, then shoot.':', then shoot.')+'</span>');
   if(+st.rounds&&sh.length>st.rounds)h+=`<div class="bad">More shots than the ${st.rounds} allowed. Remove any false detections.</div>`;
@@ -547,7 +545,7 @@ function shotOut(st){
   return h;
 }
 function shotPanel(st){
-  if(SHOT.on&&(SHOT.sid!=st.id||SHOT.ri!=cr[st.id]))shotStop();
+  if(SHOT.on&&(SHOT.sid!=st.id||SHOT.ri!=runIdx(st.id,SHOT.hid)))shotStop();
   const w=shotWho();SHOT.who=w;SHOT.html='';
   return `<details class="card" ${SHOT.open?'open':''} ontoggle="SHOT.open=this.open"><summary><b>Shot recorder</b> <span class="hd">(uses the microphone)</span></summary>
   <div class="row" style="margin-top:8px;flex-wrap:wrap"><select id="shotWho" aria-label="Shooter" onchange="SHOT.who=this.value;shotTick()" style="width:auto">${S.shooters.map(s=>`<option value="${s.id}" ${s.id==w?'selected':''}>${esc(s.name)}</option>`).join('')}</select><button class="b" onclick="shotStart()">Start</button><button class="b g" onclick="shotStop()">Stop</button><button class="b g" onclick="shotClear()">Clear</button></div>
@@ -557,36 +555,50 @@ function shotPanel(st){
   <div id="shotOut" style="margin-top:8px">${shotOut(st)}</div></details>`;
 }
 function hfTxt(st,sh){
-  const N=st.nruns||1,i=cr[st.id]??N-1,rs=runsOf(st.id,sh.id),r=rs[i]||{},o=st.off||{},om=st.omitRuns||[],tm=!noTime(st);
+  const N=nOf(st.id,sh.id),i=runIdx(st.id,sh.id),rs=runsOf(st.id,sh.id),r=rs[i]||{},o=st.off||{},tm=!noTime(st);
   const n=(+r.a||0)+(o.s?0:+r.s||0)+(o.m?0:+r.m||0);let w='';
   const errs=runErrors(st,r);
   if(errs.length)w+=errs.map(m=>`<div class="bad">${esc(m)}</div>`).join('')+'<div class="bad">This run is not scored until the entry is fixed.</div>';
   if(!errs.length&&+st.rounds&&n){if(n>st.rounds&&!o.x)w+=`<div class="bad">${n} hits and misses entered, over the ${st.rounds} allowed. Enter the extras under Extra shots.</div>`}
-  const c0=calcRun(st,r,isFin(st,i));if(c0&&!st.cadre&&!o.m&&planTotal(st)){const mt=+r.m||0;if(c0.auto)w+=`<div class="bad">${c0.auto} unengaged target${c0.auto>1?'s':''} counted as ${c0.auto>1?'misses':'a miss'}.</div>`;else if(!isFin(st,i)&&c0.short>mt)w+=`<div class="hd">${c0.short-mt} target${c0.short-mt>1?'s':''} not hit yet. ${c0.short-mt>1?'They count':'It counts'} as a miss when the run is finalized.</div>`}
+  const c0=calcRun(st,r,isFin(st,i,sh));if(c0&&!st.cadre&&!o.m&&planTotal(st)){const mt=+r.m||0;if(c0.auto)w+=`<div class="bad">${c0.auto} unengaged target${c0.auto>1?'s':''} counted as ${c0.auto>1?'misses':'a miss'}.</div>`;else if(!isFin(st,i,sh)&&c0.short>mt)w+=`<div class="hd">${c0.short-mt} target${c0.short-mt>1?'s':''} not hit yet. ${c0.short-mt>1?'They count':'It counts'} as a miss when the run is finalized.</div>`}
   if(c0&&c0.over)w+=`<div class="bad">Over the ${fmtT(st.limit)} limit. ${tm?'Time scores as the limit. ':''}${st.cadre?'Shots after time expires score 0, so count only hits made in time.':(planTotal(st)?'Targets not hit by the limit count as misses when the run is finalized.':'Targets not hit by the limit count as misses. Enter them under Miss.')}</div>`;
   const c=calc(st,sh);
   let h=c?`${N>1?(c.run=='all'?'All runs combined: ':'Counts (Run '+c.run+'): '):''}${c.pts} pts${st.cadre&&+st.targets?' of '+4*st.targets:''}${tm?' in '+fmtT(c.t)+' = HF '+f2(c.hf):''}`:`<span class="hd">Enter ${tm?'time':'hits'} to score</span>`;
-  if(N>1)h+=`<div class="hd">${Array.from({length:N},(_,k)=>{const q2=calcRun(st,rs[k],isFin(st,k));return 'R'+(k+1)+' '+(q2?f2(q2.hf):'\u2014')+(om.includes(k)?' (omitted)':'')}).join(' \u00b7 ')}</div>`;
+  if(N>1)h+=`<div class="hd">${Array.from({length:N},(_,k)=>{const q2=calcRun(st,rs[k],isFin(st,k,sh));return 'R'+(k+1)+' '+(q2?f2(q2.hf):'\u2014')+(isOm(st,k,sh)?' (omitted)':'')}).join(' \u00b7 ')}</div>`;
   return h+w;
 }
 function setRun(shId,k,v){
-  const st=S.stages.find(s=>s.id==cur),sh=S.shooters.find(s=>s.id==shId),i=cr[cur];
+  const st=S.stages.find(s=>s.id==cur),sh=S.shooters.find(s=>s.id==shId),i=runIdx(cur,shId);
   S.runs[cur]=S.runs[cur]||{};const a=runsOf(cur,shId).slice();while(a.length<=i)a.push({});
   a[i]={...a[i],[k]:v};S.runs[cur][shId]=a;S.saved=false;save();$('#hf'+shId).innerHTML=hfTxt(st,sh);
   const el=$('#'+k+shId);if(el)el.classList.toggle('inv',fieldBad(k,v));
   if(k=='s'){const ae=$('#a'+shId);if(ae&&ae.readOnly)ae.value=derA(st,a[i])}
 }
-function nextRun(){const st=S.stages.find(s=>s.id==cur),N=st.nruns||1;if(cr[cur]>=N-1&&!S.shooters.some(sh=>hasData(runsOf(st.id,sh.id)[cr[cur]])))return msg('Enter scores for this run before starting the next one');if(!st.cadre&&planTotal(st)&&!isFin(st,cr[cur]))st.fin=[...(st.fin||[]),cr[cur]];if(cr[cur]<N-1)cr[cur]++;else{st.nruns=N+1;cr[cur]=N}S.saved=false;save();render()}
-function delRun(){
-  const st=S.stages.find(s=>s.id==cur),N=st.nruns||1;if(N<2)return;
-  const has=S.shooters.some(sh=>{const l=runsOf(st.id,sh.id)[N-1];return hasData(l)});
-  const go2=()=>{S.shooters.forEach(sh=>{if(S.runs[cur]&&S.runs[cur][sh.id])S.runs[cur][sh.id]=runsOf(cur,sh.id).slice(0,N-1)});st.nruns=N-1;st.omitRuns=(st.omitRuns||[]).filter(k=>k<N-1);st.fin=(st.fin||[]).filter(k=>k<N-1);cr[cur]=N-2;S.saved=false;save();render()};
-  has?ask('Remove run '+N+' for all shooters?',go2):go2();
+function runChips(st,sh,i,N){return `<div class="row" style="flex-wrap:wrap;margin:6px 0">${Array.from({length:N},(_,k)=>`<button class="chip ${k==i?'on':''}" onclick="pickRun('${sh.id}',${k})">Run ${k+1}${isOm(st,k,sh)?' (omitted)':''}</button>`).join('')}</div>`}
+function runFoot(st,sh,i,N){const o=st.off||{},k='ro:'+sh.id,run=N>1?'run '+(i+1):'this run';return `<div class="foot"><details ${UI[k]===true?'open':''} ontoggle="uiSet('${k}',this.open)"><summary class="hd">Run options</summary>
+<label class="ck"><input type="checkbox" ${isOm(st,i,sh)?'checked':''} onchange="flagRun('${sh.id}','omit',this.checked)"> Omit ${run} from totals</label>
+${!st.cadre&&!o.m&&planTotal(st)?`<label class="ck"><input type="checkbox" ${isFin(st,i,sh)?'checked':''} onchange="flagRun('${sh.id}','fin',this.checked)"> Finalize ${run}: targets not hit count as misses</label>`:''}
+${N>1?`<button class="b g sm" onclick="delRun('${sh.id}')">Remove run ${N}</button>`:''}</details><button class="b plus" aria-label="Start next run for ${esc(sh.name)}" title="Start next run" onclick="nextRun('${sh.id}')">+</button></div>`}
+function pickRun(h,k){cr[cur+'|'+h]=k;render()}
+function putRun(sid,hid,i,patch){S.runs[sid]=S.runs[sid]||{};const a=runsOf(sid,hid).slice();while(a.length<=i)a.push({});a[i]={...a[i],...patch};S.runs[sid][hid]=a}
+/* Older builds flagged a run number for the whole stage; move those flags onto each shooter's run. */
+function settle(st,i){[['fin','fin'],['omitRuns','omit']].forEach(([arr,key])=>{if(!(st[arr]||[]).includes(i))return;S.shooters.forEach(sh=>{if(i<nOf(st.id,sh.id))putRun(st.id,sh.id,i,{[key]:true})});st[arr]=st[arr].filter(k=>k!=i)})}
+function flagRun(h,key,on){const st=S.stages.find(s=>s.id==cur),i=runIdx(cur,h);settle(st,i);putRun(cur,h,i,{[key]:on});S.saved=false;save();render()}
+function nextRun(h){
+  const st=S.stages.find(s=>s.id==cur),sh=S.shooters.find(s=>s.id==h),N=nOf(cur,h),has=hasData(runsOf(cur,h)[N-1]);
+  const add=()=>{if(N>=50)return msg('50 runs is the limit');settle(st,N-1);settle(st,N);if(has&&!st.cadre&&planTotal(st))putRun(cur,h,N-1,{fin:true});else putRun(cur,h,N-1,{});putRun(cur,h,N,{});st.nruns=Math.max(st.nruns||1,N+1);cr[cur+'|'+h]=N;S.saved=false;save();render()};
+  has?add():ask('No scores are entered for '+sh.name+', run '+N+'. Start another run anyway?',add);
 }
-function unfinRuns(){let n=0;S.stages.forEach(st=>{if(st.cadre||(st.off&&st.off.m)||!planTotal(st))return;for(let i=0;i<(st.nruns||1);i++)if(!isFin(st,i)&&S.shooters.some(sh=>hasData(runsOf(st.id,sh.id)[i])))n++});return n}
+function delRun(h){
+  const st=S.stages.find(s=>s.id==cur),sh=S.shooters.find(s=>s.id==h),N=nOf(cur,h);if(N<2)return;
+  const go2=()=>{S.runs[cur][h]=runsOf(cur,h).slice(0,N-1);st.nruns=Math.max(1,...S.shooters.map(x=>runsOf(cur,x.id).length));delete cr[cur+'|'+h];S.saved=false;save();render()};
+  hasData(runsOf(cur,h)[N-1])?ask('Remove run '+N+' for '+sh.name+'?',go2):go2();
+}
+function openRuns(){const out=[];S.stages.forEach(st=>{if(st.cadre||(st.off&&st.off.m)||!planTotal(st))return;S.shooters.forEach(sh=>runsOf(st.id,sh.id).forEach((r,i)=>{if(hasData(r)&&!isFin(st,i,sh))out.push([st.id,sh.id,i])}))});return out}
+function unfinRuns(){return openRuns().length}
 function pendingHtml(){const n=unfinRuns();return n?`<div class="card"><b>${n} run${n>1?'s':''} not finalized.</b><div class="hd" style="margin:4px 0 8px">Targets not hit are not counted as misses until a run is finalized, so scores here can be higher than their final values.</div><button class="b" onclick="finalizeAll();save();render()">Finalize all runs</button></div>`:''}
-function finRun(i,on){const st=S.stages.find(s=>s.id==cur);st.fin=(st.fin||[]).filter(k=>k!=i);if(on)st.fin.push(i);S.saved=false;save();render()}
-function finalizeAll(){S.stages.forEach(st=>{if(st.cadre||(st.off&&st.off.m)||!planTotal(st))return;const f=new Set(st.fin||[]);for(let k=0;k<(st.nruns||1);k++)f.add(k);st.fin=[...f]})}
+
+function finalizeAll(){openRuns().forEach(([sid,hid,i])=>putRun(sid,hid,i,{fin:true}))}
 const BYT={};
 function byTargetHtml(st,sh,r,i){
   const k=st.id+'|'+sh.id+'|'+i,pl=hitsPlan(st);
@@ -595,19 +607,19 @@ function byTargetHtml(st,sh,r,i){
   return `<div class="hd" style="margin-top:8px">Hits by target (A hits is calculated from these)</div><div class="g4" style="grid-template-columns:repeat(${Math.min(pl.length,6)},1fr)">${pl.map((q,j)=>`<div><label for="th${sh.id}_${j}">T${j+1} <span class="hd">of ${q}</span></label><input id="th${sh.id}_${j}" class="${thBad(q,(r.th||[])[j])?'inv':''}" inputmode="numeric" value="${esc((r.th||[])[j]??'')}" oninput="setTh('${sh.id}',${j},this.value)"></div>`).join('')}</div>${det?`<div class="hd" style="margin-top:4px">${esc(det)}</div>`:''}<div style="margin-top:6px"><button class="b g sm" onclick="byT('${sh.id}',false)">Clear by target</button></div>`;
 }
 function byT(shId,open){
-  const k=cur+'|'+shId+'|'+cr[cur];
+  const k=cur+'|'+shId+'|'+runIdx(cur,shId);
   if(open){BYT[k]=true;render();return}
-  BYT[k]=false;const i=cr[cur];S.runs[cur]=S.runs[cur]||{};const a=runsOf(cur,shId).slice();while(a.length<=i)a.push({});const {th,...rest}=a[i];a[i]=rest;S.runs[cur][shId]=a;S.saved=false;save();render();
+  BYT[k]=false;const i=runIdx(cur,shId);S.runs[cur]=S.runs[cur]||{};const a=runsOf(cur,shId).slice();while(a.length<=i)a.push({});const {th,...rest}=a[i];a[i]=rest;S.runs[cur][shId]=a;S.saved=false;save();render();
 }
 function setTh(shId,j,v){
-  const st=S.stages.find(s=>s.id==cur),sh=S.shooters.find(s=>s.id==shId),i=cr[cur];
+  const st=S.stages.find(s=>s.id==cur),sh=S.shooters.find(s=>s.id==shId),i=runIdx(cur,shId);
   S.runs[cur]=S.runs[cur]||{};const a=runsOf(cur,shId).slice();while(a.length<=i)a.push({});
   const th=[...(a[i].th||[])];while(th.length<=j)th.push('');th[j]=v;a[i]={...a[i],th};S.runs[cur][shId]=a;S.saved=false;save();
   $('#hf'+shId).innerHTML=hfTxt(st,sh);
   const el=$('#th'+shId+'_'+j);if(el)el.classList.toggle('inv',thBad(hitsPlan(st)[j],v));
   const ae=$('#a'+shId);if(ae){const ro=hasTh(a[i]);ae.readOnly=ro;if(ro)ae.value=derA(st,a[i])}
 }
-function omitRun(i,on){const st=S.stages.find(s=>s.id==cur);st.omitRuns=(st.omitRuns||[]).filter(k=>k!=i);if(on)st.omitRuns.push(i);S.saved=false;save();render()}
+
 function omitDrill(on){S.stages.find(s=>s.id==cur).omit=on;S.saved=false;save();render()}
 
 /* RESULTS */
@@ -677,7 +689,7 @@ function vLog(){
 
 /* GUIDE */
 function vGuide(){
-  const sec=(t,b,o)=>`<details class="card" ${o?'open':''}><summary><b>${t}</b></summary>${b}</details>`;
+  const sec=(t,b,o)=>`<details class="card" ><summary><b>${t}</b></summary>${b}</details>`;
   return `<h2>Match Building Guide</h2><p class="s">How to design, set up, run, and track a range day. Tap a section to open it.</p><div class="card"><b>Test the timer alarm</b><p class="s" style="margin:4px 0 8px">Do this before the first shooter. Sound and vibration vary by phone, so test on the device you will use at the range.</p><button class="b" onclick="testAlarm()">Play test alarm</button> <span class="alarmMsg hd"></span></div>`
   +sec('1. Plan the match',`<ol><li><b>Mix stage types.</b> Include speed-heavy close stages and precision-heavy distance stages so no single skill dominates.</li><li><b>Scale scoring zones to distance and difficulty.</b> A 10-yard pistol A-zone and a 200-yard rifle A-zone should not be the same size. Keep long range targets at a 1 MOA absolute minimum.</li><li><b>Fix the round count and require engagement.</b> Every target must be engaged. Unengaged targets count as misses.</li><li><b>Agree on runs before anyone shoots.</b> Decide how many runs each shooter gets on a drill (or agree on extras as needed), and which one counts: best, last, or all combined.</li><li><b>Decide who keeps score.</b> The app doesn't cap runs, so the scorekeeper holds the line on that agreement.</li></ol>`,true)
   +sec('2. Scoring quick reference',`<p>Each stage is scored on its own, then stage scores are added up for the match.</p><ul><li><b>Hit Factor (HF)</b> = stage points ÷ time (seconds)</li><li><b>Stage Score</b> = 100 × (your HF ÷ stage winner's HF)</li><li><b>Match Score</b> = sum of all stage scores (highest wins)</li></ul><p>The stage winner always gets 100. Everyone else gets a percentage of that. Every stage is worth the same, so no single drill can sweep the day, and the margin of victory matters, not just the rank.</p><ul><li>Top hit (A-zone): 5</li><li>Subpar hit (lower zone): 2</li><li>Miss: 0, plus a −5 penalty</li><li>Unengaged target (no shots fired): counts as a miss. When a stage has Targets set, the app counts targets not hit as misses once the run is finalized</li><li>Each extra shot over the max round count: no points, −5</li></ul><p>Stage points cannot go below zero.</p><p><b>Worked example.</b> 10-round stage, maximum 50 points.</p><table><tr><th>Shooter</th><th>Pts</th><th>Time</th><th>HF</th><th>Score</th></tr><tr><td>Kevin</td><td>38</td><td>9.5 s</td><td>4.00</td><td>100.0</td></tr><tr><td>Ryan</td><td>42</td><td>12.0 s</td><td>3.50</td><td>87.5</td></tr><tr><td>JD</td><td>30 (one miss penalty)</td><td>10.0 s</td><td>3.00</td><td>75.0</td></tr></table><p>Kevin won by being faster, even though Ryan hit better. Ryan's stage score is (3.50 ÷ 4.00) × 100 = 87.5.</p>`)
@@ -685,7 +697,7 @@ function vGuide(){
   +sec('4. Time rules',`<ul><li><b>Time floor.</b> Set a floor (for example, 1.5 seconds on short stages). Any time below it scores as the floor, so a lucky fast run can't skew the ratio. It just prevents egregious HF shifts, such as someone finishing a full minute faster on a 2-minute drill by luck. A floor is hard to set for longer stages or new drills, so play it by ear.</li><li><b>Time limit.</b> Shooters stop when time runs out. Any target not hit by the limit counts as a miss, and a time over the limit scores as the limit. There is no time penalty.</li><li><b>PRS-style stages.</b> Turn time off. The stage is scored on points only: the hits made within the time limit. Recording time is optional.</li><li><b>Precision rifle stages.</b> Set a time limit plus the minimum time floor to prevent HF skew.</li></ul>`)
   +sec('5. Anti-gaming checklist',`<ul><li>Round counts are fixed and every target must be engaged.</li><li>Extra shot and miss penalties are on for close stages. Spraying at a hard target doesn't work, since a miss costs you the points you didn't earn plus the penalty.</li><li>Floor and time cap are set where needed.</li><li>Scored runs are declared in advance: how many, and which one counts.</li></ul>`)
   +sec('6. Set up the match in the app',`<ol><li><b>Menu:</b> tap the button in the upper left to open the page menu.</li><li><b>Setup:</b> add the shooters (tap Shooters to collapse the list), then tap Add stage to design each stage.</li><li><b>Stage screen:</b> name the stage, set its options, and add each target with Add target. Each target has an optional size and distance and the number of hits it needs. Factors start unticked (except Time), so tick the ones you want. A time limit, floor, or max round count does nothing unless its factor is ticked. Tap Add stage when you are done.</li><li><b>Library:</b> new stages are saved to the stage library, where you can sort them into your own categories. When you make a new stage you can start from a library stage.</li><li><b>Match library:</b> on the Library page, name the match and tap Save match. Later, Load adds all its stages (and shooters, if you included them) in one tap. Export shares a saved match, and the Data tab imports it.</li><li><b>Share the match:</b> on Setup, Copy for Discord or Download text file sends shooters an outline of the drills and scoring.</li><li><b>Time entry:</b> type seconds (95) or minutes:seconds (1:35.5). In the time limit and floor fields, a plain 30 means 30 seconds.</li></ol>`)
-  +sec('7. Run the match',`<ol><li><b>Score tab:</b> pick a stage and enter each shooter's hits and time. Warnings flag extra shots, missing rounds, and over-limit times.</li><li><b>Extra runs:</b> when everyone has finished a run, tap Start next run. It applies to all shooters and never starts on its own. The run buttons at the top let you go back.</li><li><b>Flawed drill?</b> Omit the run, or the whole drill, from the day total.</li><li><b>Entry checks.</b> Hits, misses, and extra shots must be whole numbers, 0 or more. Times must be positive seconds or m:ss. A run with an invalid entry is highlighted and left out of scoring until fixed. PHS hit counts can't exceed the stage's target count.</li><li><b>Finalizing runs:</b> a run is finalized when you tap Start next run, tick Finalize run, reveal the day total, or save to the log. At that point every target not hit counts as a miss, so you only enter misses for shots that were fired.</li><li><b>Shot recorder (optional):</b> open the Shot recorder on the Score tab, choose the shooter, and press Start. Set a start delay of 0 to 10 seconds, and tick Randomize delay to wait a random time between 1 second and the delay. After the delay a start beep sounds, and the recorder listens through the microphone and records each shot with its time from the beep and its split. Tap the x beside a shot to remove a false detection. Set the sensitivity so a shot crosses the red line on the meter. It needs microphone permission and works when the app is opened from its web address (installed or in the browser), not from a saved file.</li><li><b>Keep standings quiet.</b> Don't post standings or running totals during the day.</li></ol>`)
+  +sec('7. Run the match',`<ol><li><b>Score tab:</b> pick a stage and enter each shooter's hits and time. Warnings flag extra shots, missing rounds, and over-limit times.</li><li><b>Extra runs:</b> tap + at the bottom right of a shooter's box to start their next run. It affects only that shooter. Their run buttons let you go back, and Run options holds Omit, Finalize and Remove.</li><li><b>Flawed drill?</b> Omit the run, or the whole drill, from the day total.</li><li><b>Entry checks.</b> Hits, misses, and extra shots must be whole numbers, 0 or more. Times must be positive seconds or m:ss. A run with an invalid entry is highlighted and left out of scoring until fixed. PHS hit counts can't exceed the stage's target count.</li><li><b>Finalizing runs:</b> a run is finalized when you tap + for that shooter, tick Finalize run, reveal the day total, or save to the log. At that point every target not hit counts as a miss, so you only enter misses for shots that were fired.</li><li><b>Shot recorder (optional):</b> open the Shot recorder on the Score tab, choose the shooter, and press Start. Set a start delay of 0 to 10 seconds, and tick Randomize delay to wait a random time between 1 second and the delay. After the delay a start beep sounds, and the recorder listens through the microphone and records each shot with its time from the beep and its split. Tap the x beside a shot to remove a false detection. Set the sensitivity so a shot crosses the red line on the meter. It needs microphone permission and works when the app is opened from its web address (installed or in the browser), not from a saved file.</li><li><b>Keep standings quiet.</b> Don't post standings or running totals during the day.</li></ol>`)
   +sec('8. After the match',`<ol><li><b>Post results in order:</b> individual drill results first (HF and stage score for each drill), then the day total after the final stage is scored. The app keeps the day total hidden until you tap Reveal day total. Results shows how many stages are fully scored and warns before you reveal an incomplete match.</li><li><b>Save to log</b> records each shooter's counted run by drill: shooter, date, and raw HF. Omitted drills aren't saved.</li><li><b>Export</b> from Results or Log: Copy for Discord, Copy as CSV, or Download Excel file. Exports include the drill name, parameters, notes, and penalties applied.</li><li><b>Start new match</b> clears shooters, stages, and scores. The library and drill log stay.</li><li><b>Back up regularly.</b> The Data tab exports and imports your setup, library, and history, and Download next to Everything saves a full backup you can keep in Google Drive. Data lives on this phone only, so a cleared browser can wipe it.</li></ol><p><b>Tracking over time.</b> Raw HF is the number to track. Stage scores (the 0-100 percentages) only compare shooters on the same day. When you repeat a drill, compare against your own previous HF. The Log tab matches drills by name, so keep names identical.</p><p>The day total is optional bragging rights. The drill log is what matters.</p>`)
 }
 /* DATA */

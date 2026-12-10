@@ -1,6 +1,6 @@
 // Range Day Scorekeeper service worker: makes the app work offline.
 // Bump CACHE with each release so old cached files are cleared.
-const CACHE = 'rds-v1.0.0';
+const CACHE = 'rds-v1.1.0';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

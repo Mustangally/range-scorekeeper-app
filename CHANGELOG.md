@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.1.0: Per-shooter runs
+
+- Each shooter now has their own runs. A + button in their box starts the next one, replacing Start next run.
+- Starting a run with no scores entered now shows a warning you can override.
+- Omit, Finalize and Remove run are now per shooter, under Run options.
+- All collapsible boxes start collapsed.
+
 ## v1.0.0: Menu, Match Setup, stage screen, categorized library
 
 First release under the current numbering (major.minor.patch). Earlier builds were numbered v1.5 to v7.0 and are kept below for history.
