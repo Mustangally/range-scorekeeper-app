@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5d50">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Range Day Scorekeeper v1.0.0</title>
+<style>
+:root{--bg:#f1f4ee;--card:#fff;--ink:#1b241f;--mute:#5d6b63;--line:#cbd4c9;--acc:#2f5d50;--accink:#fff;--bad:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151b18;--card:#1e2723;--ink:#e8eee9;--mute:#9aa9a0;--line:#34423b;--acc:#7fc4ae;--accink:#10201a;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151b18;--card:#1e2723;--ink:#e8eee9;--mute:#9aa9a0;--line:#34423b;--acc:#7fc4ae;--accink:#10201a;--bad:#ff8a80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:0 auto;padding:12px 14px 40px}
+h1{font-size:1.35rem;margin:8px 0 2px}h2{font-size:1.05rem;margin:22px 0 8px}
+p.s{color:var(--mute);margin:0 0 10px;font-size:.92rem}
+#nav button.on,.chip.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.chip{padding:8px 14px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;font:inherit;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0}
+.row{display:flex;gap:8px;align-items:center}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px;min-width:0;width:100%}
+button.b{padding:10px 14px;border:0;border-radius:8px;background:var(--acc);color:var(--accink);font:inherit;font-weight:600;white-space:nowrap}
+button.g{background:none;border:1px solid var(--line);color:var(--ink)}
+button.sm{padding:6px 10px;font-size:.85rem}
+button.x{background:none;border:0;color:var(--bad);font-size:1.3rem;padding:2px 8px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}
+.g4{display:grid;gap:6px;margin-top:8px}.g4 label{font-size:.78rem;color:var(--mute);display:block}
+.ck{display:flex;gap:8px;align-items:center;margin:4px 0;font-size:.95rem}.ck input{width:22px;height:22px;flex:none;margin:0}
+.hf{margin-top:8px;font-weight:600}
+input.inv{border-color:var(--bad);outline:1px solid var(--bad)}
+.timer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.timer-time{font-size:2rem;font-weight:800;letter-spacing:.03em;font-variant-numeric:tabular-nums}.timer-time.done{color:var(--bad)}.timer-actions{display:flex;gap:8px}.timer-note{font-size:.82rem;color:var(--mute);width:100%}
+.tcard.expired{border:3px solid var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+.timer-time.big{font-size:clamp(3.5rem,20vw,6rem);line-height:1.05}
+.tstate{font-weight:800;font-size:1.1rem;color:var(--bad);width:100%}
+.res{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:4px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.93rem}
+.res:last-child{border:0}.res b{font-size:1.05rem}
+.hd{color:var(--mute);font-size:.8rem}.win{color:var(--acc);font-weight:700}.bad{color:var(--bad)}
+textarea{height:140px;font-family:ui-monospace,Menlo,monospace;font-size:.82rem}
+ol,ul{padding-left:20px;margin:6px 0 10px}li{margin:5px 0}summary{cursor:pointer;padding:4px 0}
+table{width:100%;border-collapse:collapse;font-size:.88rem;margin:6px 0}td,th{border-bottom:1px solid var(--line);padding:4px;text-align:left}
+.meter{position:relative;height:14px;background:var(--line);border-radius:7px;overflow:hidden;margin:8px 0}.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);width:0}.meter b{position:absolute;top:0;bottom:0;width:3px;background:var(--bad)}
+#top{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;display:flex;align-items:center;gap:12px;background:var(--bg);padding:8px 14px;border-bottom:1px solid var(--line)}
+.menu{width:48px;height:48px;font-size:1.6rem;line-height:1;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:0}
+.ptitle{font-size:1.2rem;font-weight:700;margin:0}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:min(82vw,300px);background:var(--card);border-right:1px solid var(--line);transform:translateX(-102%);visibility:hidden;transition:transform .2s,visibility 0s .2s;z-index:30;padding:calc(env(safe-area-inset-top,0px) + 14px) 12px 14px;overflow-y:auto}
+.drawer.open{transform:none;visibility:visible;transition:transform .2s}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:29;opacity:0;pointer-events:none;transition:opacity .2s}.scrim.open{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
+.dh{display:flex;flex-direction:column;gap:2px}.dh b{font-size:1.05rem}
+#nav{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+#nav button{padding:14px 16px;text-align:left;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-size:1rem;font-weight:600}
+.banner{background:var(--bad);color:#fff;padding:10px 14px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);max-width:90vw;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;z-index:50;font-size:.92rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0}.sec>summary{padding:8px 0;font-size:1rem}.sec .sec{background:var(--bg)}
+.h2row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tgt{border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0;background:var(--bg)}.tgt .row{margin-top:6px}
+.tgt label,.fl label{font-size:.78rem;color:var(--mute);display:block}
+button.x{min-width:40px;min-height:40px}button.sm{min-height:38px}input,select,textarea{border-color:var(--mute)}.opt{margin:10px 0}.opt .hd{margin:-2px 0 4px 30px}
+</style></head><body>
+<header id="top"><button id="menuBtn" class="menu" aria-label="Open menu" aria-expanded="false" aria-controls="drawer" onclick="openMenu()">&#9776;</button><h1 id="pageTitle" class="ptitle">Match Setup</h1></header>
+<div id="scrim" class="scrim" onclick="closeMenu()"></div>
+<aside id="drawer" class="drawer" aria-label="Main menu" aria-hidden="true"><div class="dh"><b>Range Day Scorekeeper</b><span class="hd">v1.0.0</span></div><nav id="nav" aria-label="Pages"></nav></aside>
+<div id="banner" class="banner" role="alert" hidden></div>
+<main><div id="v"></div></main>
+<div id="toast" class="toast" role="status" hidden></div><div id="live" class="sr" aria-live="polite"></div>
+<script>
+const $=s=>document.querySelector(s);
+const BLANK=()=>({shooters:[],stages:[],runs:{},revealed:false,log:[],lib:[],matchLib:[],cats:{stage:[],match:[]},saved:false,mid:null});
+let S=BLANK();
+let toastT=null;
+function banner(x){const b=$('#banner');if(b){b.textContent=x||'';b.hidden=!x}}
+const save=()=>{try{localStorage.setItem('rds',JSON.stringify(S));banner('')}catch(e){banner('Could not save to this device. Storage may be full or blocked. Export a backup from the Data tab now, or this match may be lost.')}};
+let tab='Setup',cur=null,ed=null,cr={},P=null,DRAFT=null,lastFocus=null;const UI={};
+const uiOpen=k=>UI[k]!==false,uiSet=(k,v)=>{UI[k]=!!v};
+const timers={};let timerTick=null,audioCtx=null;
+const TKEY='rds_timers';
+const timerText=t=>{t=Math.max(0,t);const m=Math.floor(t/60),sec=Math.floor(t%60),ds=Math.floor((t%1)*10);return m+':'+String(sec).padStart(2,'0')+'.'+ds};
+function timerState(id){return timers[id]||(timers[id]={remaining:0,running:false,expired:false,sounded:false,end:0,limit:null})}
+const timerValid=st=>!!(st&&+st.limit>0&&(st.cadre||!(st.off&&st.off.l)));
+const anyRunning=()=>Object.values(timers).some(z=>z.running);
+function stopIdleTick(){if(!anyRunning()&&timerTick){clearInterval(timerTick);timerTick=null}awake()}
+function saveTimers(){try{const o={};Object.entries(timers).forEach(([id,z])=>{if(z.running||z.expired)o[id]={running:z.running,expired:z.expired,end:z.end,limit:z.limit}});localStorage.setItem(TKEY,JSON.stringify(o))}catch(e){}}
+/* Drop any timer whose stage was removed, lost its time limit, turned the limit off, or changed the limit. */
+function syncTimers(){let ch=false;Object.keys(timers).forEach(id=>{const st=S.stages.find(x=>x.id==id),z=timers[id];if(!timerValid(st)||(z.limit!=null&&z.limit!==+st.limit)){delete timers[id];ch=true}});if(ch)saveTimers();stopIdleTick()}
+function loadTimers(){
+  try{const o=JSON.parse(localStorage.getItem(TKEY)||'{}');
+    Object.entries(o).forEach(([id,z])=>{const t=timerState(id);t.limit=z.limit;t.end=z.end||0;
+      if(z.running&&z.end>Date.now()){t.running=true;t.remaining=z.limit}
+      else if(z.running||z.expired){t.running=false;t.expired=true;t.sounded=true;t.remaining=0}})}catch(e){}
+  syncTimers();saveTimers();
+  if(anyRunning()&&!timerTick)timerTick=setInterval(tickTimers,100);
+}
+function ensureAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){audioCtx=audioCtx||new AC();if(audioCtx.state==='suspended')audioCtx.resume()}}catch(e){}}
+document.addEventListener('pointerdown',ensureAudio,{passive:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickTimers()});
+function timerMarkup(st){
+  const z=timerState(st.id);if(z.limit==null)z.limit=+st.limit;
+  if(!z.running&&!z.expired&&z.remaining===0)z.remaining=+st.limit;
+  const left=z.running?Math.max(0,(z.end-Date.now())/1000):z.remaining;
+  return `<div class="card tcard ${z.expired?'expired':''}" id="timerCard"><div class="timer"><div><div class="hd">Stage time limit</div><div class="timer-time ${z.expired?'done':''} ${S.bigTimer?'big':''}" id="timerDisplay">${timerText(left)}</div></div><div class="timer-actions"><button class="b" onclick="startTimer('${st.id}',${+st.limit})">${z.running?'Restart':'Start timer'}</button><button class="b g" onclick="resetTimer('${st.id}',${+st.limit})">Reset</button></div><div class="tstate" id="timerBanner" style="${z.expired?'':'display:none'}">TIME IS UP</div><div class="timer-note" id="timerStatus">${z.expired?'Time is up.':z.running?'Timer running.':'Ready when you are.'}</div><div class="timer-note row" style="flex-wrap:wrap"><label class="ck" style="margin:0"><input type="checkbox" ${S.bigTimer?'checked':''} onchange="setBig(this.checked)"> Large display</label><button class="b g sm" onclick="testAlarm()">Test alarm</button><span class="alarmMsg hd"></span></div></div></div>`;
+}
+function setBig(v){S.bigTimer=!!v;save();render()}
+function startTimer(id,limit){
+  ensureAudio();const z=timerState(id);z.limit=+limit;z.remaining=limit;z.end=Date.now()+limit*1000;z.running=true;z.expired=false;z.sounded=false;
+  if(!timerTick)timerTick=setInterval(tickTimers,100);
+  saveTimers();tickTimers();render();
+}
+function resetTimer(id,limit){const z=timerState(id);z.running=false;z.expired=false;z.sounded=false;z.remaining=limit;z.limit=+limit;z.end=0;saveTimers();stopIdleTick();render()}
+function ringTimer(){
+  try{if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();if(audioCtx){const t0=audioCtx.currentTime,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='square';osc.frequency.value=2500;gain.gain.setValueAtTime(.0001,t0);gain.gain.exponentialRampToValueAtTime(.9,t0+.005);gain.gain.setValueAtTime(.9,t0+.3);gain.gain.exponentialRampToValueAtTime(.0001,t0+.32);osc.connect(gain);gain.connect(audioCtx.destination);osc.start(t0);osc.stop(t0+.34)}}catch(e){}
+  try{if(navigator.vibrate)navigator.vibrate([250,100,250,100,450])}catch(e){}
+}
+function testAlarm(){
+  ensureAudio();ringTimer();
+  const t='Alarm played. '+(audioCtx?'':'Sound is not available here. ')+(navigator.vibrate?'':'Vibration is not supported on this device. ')+'If you heard nothing, check the volume and silent mode.';
+  document.querySelectorAll('.alarmMsg').forEach(e=>e.textContent=t);
+}
+function tickTimers(){
+  syncTimers();
+  Object.entries(timers).forEach(([id,z])=>{
+    if(!z.running)return;
+    const left=Math.max(0,(z.end-Date.now())/1000);
+    if(left<=0){z.remaining=0;z.running=false;z.expired=true;if(!z.sounded){z.sounded=true;ringTimer()}saveTimers()}
+    if(id===cur){
+      const display=document.getElementById('timerDisplay'),status=document.getElementById('timerStatus'),card=document.getElementById('timerCard'),banner=document.getElementById('timerBanner');
+      if(display){display.textContent=timerText(left);display.classList.toggle('done',z.expired)}
+      if(status)status.textContent=z.expired?'Time is up.':z.running?'Timer running.':'Ready when you are.';
+      if(card)card.classList.toggle('expired',z.expired);
+      if(banner)banner.style.display=z.expired?'':'none';
+    }
+  });
+  stopIdleTick();
+}
+try{navigator.storage.persist().then(g=>{P=g})}catch(e){}
+const uid=()=>Math.random().toString(36).slice(2,8);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f2=n=>n.toFixed(2);
+const isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const arrO=x=>Array.isArray(x)?x.filter(isO):[];
+function noProto(o){if(Object.prototype.hasOwnProperty.call(o,'__proto__'))delete o['__proto__'];return o}
+function cleanStage(x){const s=noProto({...x});s.id=typeof s.id==='string'&&s.id?s.id:uid();s.name=String(s.name??'Stage');s.off=isO(s.off)?noProto({...s.off}):{};s.omitRuns=Array.isArray(s.omitRuns)?s.omitRuns.filter(Number.isInteger):[];s.fin=Array.isArray(s.fin)?s.fin.filter(Number.isInteger):[];s.nruns=Math.max(1,Math.min(50,parseInt(s.nruns,10)||1));if(s.tg!==undefined)s.tg=arrO(s.tg).map(t=>({size:String(t.size??'').slice(0,24),dist:String(t.dist??'').slice(0,24),hits:Math.max(1,Math.min(20,parseInt(t.hits,10)||1))}));if(typeof s.cat!=='string')s.cat='';return s}
+function cleanMatch(m){const o=noProto({...m});o.id=typeof o.id==='string'&&o.id?o.id:uid();o.name=String(o.name||'Match');o.stages=arrO(o.stages).map(cleanStage);o.shooters=(Array.isArray(o.shooters)?o.shooters:[]).filter(x=>typeof x==='string');if(typeof o.cat!=='string')o.cat='';return o}
+function cleanRuns(v){const a=Array.isArray(v)?v:(isO(v)?[v]:[]);return a.map(r=>isO(r)?noProto({...r}):{})}
+function cleanState(o){
+  const s=BLANK();if(!isO(o))return s;
+  Object.keys(o).forEach(k=>{if(k!=='__proto__'&&k!=='constructor'&&k!=='prototype')s[k]=o[k]});
+  s.shooters=arrO(o.shooters).filter(x=>typeof x.id==='string'&&typeof x.name==='string').map(x=>noProto({...x}));
+  s.stages=arrO(o.stages).map(cleanStage);
+  s.lib=arrO(o.lib).map(cleanStage);
+  s.matchLib=arrO(o.matchLib).map(cleanMatch);
+  s.log=arrO(o.log).filter(x=>x.st!=null&&x.sh!=null).map(x=>noProto({...x}));
+  s.runs={};if(isO(o.runs))for(const k of Object.keys(o.runs)){if(k==='__proto__'||!isO(o.runs[k]))continue;s.runs[k]={};for(const h of Object.keys(o.runs[k])){if(h==='__proto__')continue;s.runs[k][h]=cleanRuns(o.runs[k][h])}}
+  const c=isO(o.cats)?o.cats:{};s.cats={stage:(Array.isArray(c.stage)?c.stage:[]).filter(x=>typeof x==='string'),match:(Array.isArray(c.match)?c.match:[]).filter(x=>typeof x==='string')};
+  s.revealed=!!o.revealed;s.saved=!!o.saved;return s;
+}
+try{const r=localStorage.getItem('rds');if(r)S=cleanState(JSON.parse(r))}catch(e){S=BLANK()}
+try{const t0=sessionStorage.getItem('rds_tab');if(t0&&['Setup','Score','Results','Log','Library','Data','Guide'].includes(t0))tab=t0;const c0=sessionStorage.getItem('rds_cur');if(c0&&S.stages.some(x=>x.id==c0))cur=c0}catch(e){}
+
+function parseT(v){v=String(v??'').trim();if(!v)return 0;let t;if(v.includes(':')){const p=v.split(':');t=(parseFloat(p[0])||0)*60+(parseFloat(p[1])||0)}else t=parseFloat(v)||0;return Math.max(0,t)}
+const ALLK=['a','s','m','x','c1','c2','c3','cf','t'];
+const runKeys=st=>st&&st.cadre?['c1','c2','c3','cf','t']:['a','s','m','x','t'];
+const hasTh=r=>!!r&&Array.isArray(r.th)&&r.th.some(v=>v!==undefined&&v!==null&&String(v).trim()!=='');
+const hasData=r=>!!r&&(ALLK.some(k=>r[k]!==undefined&&r[k]!==null&&r[k]!=='')||hasTh(r));
+const validTime=v=>{v=String(v??'').trim();return v===''||((/^(\d+\.?\d*|\.\d+)$/.test(v)||/^\d+:([0-5]?\d(\.\d*)?)?$/.test(v))&&parseT(v)<=86400)};
+const fieldBad=(k,v)=>{v=String(v??'').trim();return v!==''&&(k=='t'?!validTime(v):!/^\d+$/.test(v))};
+function runErrors(st,r){
+  r=r||{};const o=st.off||{},e=[];
+  const F=st.cadre?[['c1','1st-round hits'],['c2','2nd-round hits'],['c3','3rd-round hits'],['cf','Follow-up hits']]:[['a','A hits'],...(o.s?[]:[['s','Subpar hits']]),...(o.m?[]:[['m','Misses']]),...((+st.rounds&&!o.x)?[['x','Extra shots']]:[])];
+  F.forEach(([k,l])=>{if(fieldBad(k,r[k]))e.push(l+' must be a whole number, 0 or more.')});
+  if(!st.cadre&&hasTh(r)){const pl=hitsPlan(st);r.th.forEach((v,j)=>{const s=String(v??'').trim();if(s==='')return;if(!/^\d+$/.test(s))e.push('Target '+(j+1)+' hits must be a whole number, 0 or more.');else if(pl[j]!==undefined&&+s>pl[j])e.push('Target '+(j+1)+' needs '+pl[j]+' hit'+(pl[j]>1?'s':'')+', not '+s+'.')});if(!e.length&&(o.s?0:+r.s||0)>thTot(st,r))e.push('Subpar hits exceed the hits recorded by target.')}
+  const t=String(r.t??'').trim();
+  if(t!==''){if(!validTime(t))e.push('Time must be seconds (95) or m:ss (1:35.5), and not negative.');else if(!noTime(st)&&parseT(t)<=0)e.push('Time must be greater than 0.')}
+  if(st.cadre&&+st.targets&&!e.length){const h=(+r.c1||0)+(+r.c2||0)+(+r.c3||0);if(h>st.targets)e.push('Hits ('+h+') exceed the '+st.targets+' targets.');if((+r.cf||0)>st.targets)e.push('Follow-up hits exceed the '+st.targets+' targets.')}
+  return e;
+}
+const fmtT=t=>t>=60?Math.floor(t/60)+':'+(t%60<10?'0':'')+(t%60).toFixed(2):f2(t)+'s';
+const q=v=>{let s=String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const byDate=(a,b)=>a.d<b.d?-1:a.d>b.d?1:0;
+const stDesc=(s,noNote)=>{const o=s.off||{};if(s.cadre)return[s.targets&&s.targets+' targets',s.limit&&'limit '+fmtT(s.limit)+' (shots after time expires score 0)','PHS: 1st-round hit 3, 2nd 2, 3rd 1, follow-up +1, max 4 per target',s.count=='all'?'all runs combined':s.count=='last'?'last run counts':'',(s.omitRuns||[]).length?'omitted runs: '+s.omitRuns.map(k=>k+1).join(','):'',(noNote?'':s.note)].filter(Boolean).join(', ');const sc=['hits',!o.t&&'time',!o.s&&'subpar',!o.m&&'misses',(+s.rounds&&!o.x)&&'extra shots',(+s.floor&&!o.f&&!o.t)&&'time floor',(+s.limit&&!o.l)&&'time limit'].filter(Boolean);return[s.rounds&&s.rounds+' max rounds',tgtDesc(s),(s.limit&&!o.l)&&'limit '+fmtT(s.limit),(s.floor&&!o.f&&!o.t)&&'floor '+fmtT(s.floor),s.count=='all'?'all runs combined':s.count=='last'?'last run counts':'','scored: '+sc.join(', '),(s.omitRuns||[]).length?'omitted runs: '+s.omitRuns.map(k=>k+1).join(','):'',(noNote?'':s.note)].filter(Boolean).join(', ')};
+
+const noTime=st=>!!(st.cadre||(st.off&&st.off.t));
+const hitsPlan=st=>{if(Array.isArray(st.tg)&&st.tg.length)return st.tg.map(x=>Math.max(1,parseInt(x&&x.hits,10)||1));const n=Math.max(0,+st.targets||0),sp=String(st.hpt??'').trim();if(sp.includes(','))return sp.split(',').map(x=>Math.max(1,parseInt(x,10)||1));if(!n)return[];const h=Math.max(1,parseInt(sp,10)||1);return Array(n).fill(h)};
+const planTotal=st=>hitsPlan(st).reduce((a,b)=>a+b,0);
+const multiHit=st=>hitsPlan(st).some(x=>x>1);
+const uq=a=>[...new Set(a.map(x=>String(x||'').trim()).filter(Boolean))];
+const tgtDesc=s=>{const p=hitsPlan(s);if(!p.length)return'';const same=p.every(x=>x===p[0]);let h=p.length+' target'+(p.length>1?'s':'')+(same?(p[0]>1?', '+p[0]+' hits each':''):' ('+p.join(',')+' hits)');if(Array.isArray(s.tg)){const zs=uq(s.tg.map(x=>x.size)),ds=uq(s.tg.map(x=>x.dist));if(zs.length)h+=', '+(zs.length>2?zs.slice(0,2).join('/')+'/...':zs.join('/'));if(ds.length)h+=', at '+(ds.length>3?ds.slice(0,3).join('/')+'/...':ds.join('/'))}return h};
+const isFin=(st,i)=>(st.fin||[]).includes(i);
+const thTot=(st,r)=>hitsPlan(st).reduce((a,q,j)=>a+Math.min(q,Math.max(0,parseInt((r.th||[])[j],10)||0)),0);
+const derA=(st,r)=>Math.max(0,thTot(st,r)-((st.off&&st.off.s)?0:+r.s||0));
+const thBad=(q,v)=>{v=String(v??'').trim();return v!==''&&(!/^\d+$/.test(v)||+v>q)};
+const runsOf=(sid,hid)=>{const v=(S.runs[sid]||{})[hid];return Array.isArray(v)?v:(v?[v]:[])};
+function calcRun(st,r,fin){
+  r=r||{};
+  if(runErrors(st,r).length)return null;
+  if(st.cadre){const raw=parseT(r.t);if(!['c1','c2','c3','cf','t'].some(k=>r[k]!==undefined&&r[k]!==''))return null;const pts=3*(+r.c1||0)+2*(+r.c2||0)+(+r.c3||0)+(+r.cf||0),over=!!(+st.limit&&raw>st.limit);return{pts,t:raw,hf:pts,over,raw,pn:over?'over the time limit: shots after time expired score 0':''}}
+  const o=st.off||{},tm=!o.t,raw=parseT(r.t);
+  const any=hasData(r);
+  if(tm?!(raw>0):!any)return null;
+  const pl=hitsPlan(st),H=pl.reduce((a,b)=>a+b,0),Sb=o.s?0:+r.s||0,Mt=o.m?0:+r.m||0,X=(+st.rounds&&!o.x)?+r.x||0:0;
+  let A=+r.a||0,short=0;
+  if(hasTh(r)&&pl.length){A=Math.max(0,thTot(st,r)-Sb);short=H-thTot(st,r)}else if(H)short=Math.max(0,H-A-Sb);
+  const M=(fin&&!o.m&&H)?Math.max(Mt,short):Mt,auto=M-Mt;
+  const pts=Math.max(0,5*A+2*Sb-5*M-5*X),over=!!(+st.limit&&!o.l&&raw>st.limit);
+  let t=raw,fl=false;
+  if(tm){if(over)t=st.limit;if(!o.f&&+st.floor&&t<st.floor){t=st.floor;fl=true}}
+  const pn=[M&&M+' miss'+(M>1?'es':'')+' \u2212'+5*M+' pts'+(auto?' ('+auto+' unengaged)':''),X&&X+' extra shot'+(X>1?'s':'')+' \u2212'+5*X+' pts',(tm&&over)&&'time capped at the limit (unhit targets count as misses)',fl&&'time floor applied'].filter(Boolean).join('; ');
+  return{pts,t,hf:tm?pts/t:pts,over,raw,pn,auto,short};
+}
+function calc(st,sh){
+  const om=st.omitRuns||[],tm=!noTime(st);
+  const ok=runsOf(st.id,sh.id).map((r,i)=>om.includes(i)?null:calcRun(st,r,isFin(st,i))).map((c,i)=>c&&{...c,run:i+1}).filter(Boolean);
+  if(!ok.length)return null;
+  if(st.count=='all'){const pts=ok.reduce((s,c)=>s+c.pts,0),t=ok.reduce((s,c)=>s+c.t,0);return{pts,t,hf:tm?pts/t:pts,over:ok.some(c=>c.over),run:'all',pn:ok.length>1?ok.map(c=>c.pn&&'R'+c.run+' '+c.pn).filter(Boolean).join(' | '):ok[0].pn}}
+  return st.count=='last'?ok[ok.length-1]:ok.reduce((b,c)=>c.hf>b.hf?c:b);
+}
+function stageScores(st){
+  const c=S.shooters.map(sh=>({sh,c:calc(st,sh)}));
+  const w=Math.max(0,...c.map(x=>x.c?x.c.hf:0));
+  return c.map(x=>({...x,score:x.c&&w>0?100*x.c.hf/w:0})).sort((a,b)=>b.score-a.score);
+}
+function totals(){const t={};S.shooters.forEach(s=>t[s.id]=0);S.stages.filter(s=>!s.omit).forEach(st=>stageScores(st).forEach(x=>t[x.sh.id]+=x.score));return t}
+
+const TITLES={Setup:'Match Setup',Score:'Score',Results:'Results',Log:'Log',Library:'Library',Data:'Data',Guide:'Guide'};
+const MENU=['Setup','Score','Results','Log','Library','Data','Guide'];
+function nav(){
+  $('#nav').innerHTML=MENU.map(t=>{const on=t==tab||(tab=='Stage'&&t=='Setup');return `<button class="${on?'on':''}" ${on?'aria-current="page"':''} onclick="go('${t}')">${t}</button>`}).join('');
+  $('#pageTitle').textContent=tab=='Stage'?(DRAFT&&DRAFT.mode=='new'?'New stage':'Edit stage'):(TITLES[tab]||'');
+}
+function openMenu(){lastFocus=document.activeElement;$('#drawer').classList.add('open');$('#scrim').classList.add('open');$('#drawer').setAttribute('aria-hidden','false');$('#menuBtn').setAttribute('aria-expanded','true');const b=$('#nav button');if(b)b.focus()}
+function closeMenu(){$('#drawer').classList.remove('open');$('#scrim').classList.remove('open');$('#drawer').setAttribute('aria-hidden','true');$('#menuBtn').setAttribute('aria-expanded','false');if(lastFocus&&lastFocus.focus)lastFocus.focus();lastFocus=null}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const d=document.querySelectorAll('.dlg');if(d.length)d[d.length-1].remove();else if($('#drawer').classList.contains('open'))closeMenu()});
+function go(t){if(t!='Score')shotRelease();closeMenu();tab=t;try{if(t!='Stage')sessionStorage.setItem('rds_tab',t)}catch(e){}render();window.scrollTo(0,0)}
+function render(){
+  if(tab=='Stage'&&!DRAFT)tab='Setup';
+  syncTimers();awake();nav();
+  try{if(cur)sessionStorage.setItem('rds_cur',cur)}catch(e){}
+  $('#v').innerHTML=({Setup:vSetup,Stage:vStage,Score:vScore,Results:vResults,Log:vLog,Library:vLibrary,Data:vData,Guide:vGuide}[tab]||vSetup)();
+}
+function msg(x){const e=$('#toast');if(e){e.textContent=x;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},2600)}const l=$('#live');if(l)l.textContent=x}
+function dlg(inner){const d=document.createElement('div');d.className='dlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:40';d.innerHTML='<div class="card" style="max-width:360px;width:100%;margin:0">'+inner+'</div>';document.body.appendChild(d);const f=d.querySelector('input,button');if(f&&f.focus)f.focus();return d}
+function ask(x,fn){const d=dlg('<p style="margin:0 0 12px">'+esc(x)+'</p><div class="row"><button class="b" id="yes">Yes, continue</button><button class="b g" id="no">Cancel</button></div>');d.querySelector('#yes').onclick=()=>{d.remove();fn()};d.querySelector('#no').onclick=()=>d.remove()}
+function choose(x,opts,cb){const d=dlg('<p style="margin:0 0 12px;white-space:pre-line">'+esc(x)+'</p><div class="row" style="flex-wrap:wrap">'+opts.map((o,i)=>'<button class="b '+(i?'g':'')+'" data-i="'+i+'">'+esc(o)+'</button>').join('')+'</div>');d.querySelectorAll('button').forEach(b=>b.onclick=()=>{d.remove();cb(+b.dataset.i)})}
+function askText(x,val,fn){const d=dlg('<p style="margin:0 0 8px">'+esc(x)+'</p><input id="dlgIn" maxlength="40" aria-label="'+esc(x)+'" value="'+esc(val||'')+'" autocomplete="off"><div class="row" style="margin-top:12px"><button class="b" id="dlgOk">OK</button><button class="b g" id="dlgNo">Cancel</button></div>');const ok=()=>{const v=d.querySelector('#dlgIn').value.trim();d.remove();fn(v)};d.querySelector('#dlgOk').onclick=ok;d.querySelector('#dlgNo').onclick=()=>d.remove();d.querySelector('#dlgIn').addEventListener('keydown',e=>{if(e.key==='Enter')ok()})}
+async function copyText(x){try{await navigator.clipboard.writeText(x)}catch(e){const a=document.createElement('textarea');a.value=x;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}msg('Copied')}
+function dl(name,text,mime='text/csv'){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;document.body.appendChild(a);a.click();a.remove();msg('Downloaded')}catch(e){msg('Download failed. Use Copy.')}}
+let wl=null;
+async function keepAwake(on){try{if(on){if(!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}else if(wl){const w=wl;wl=null;await w.release()}}catch(e){wl=null}}
+function awake(){let on=false;try{on=anyRunning()||SHOT.on}catch(e){}keepAwake(on)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')awake()});
+
+/* SETUP */
+const nameTaken=(list,n,exceptId)=>list.some(x=>x.id!==exceptId&&String(x.name).trim().toLowerCase()===n.toLowerCase());
+function vSetup(){
+  const sh=S.shooters;
+  const rows=S.stages.length?S.stages.map((s,i)=>`<div class="item" style="flex-wrap:wrap"><span><b>${i+1}. ${esc(s.name)}</b>${s.omit?' <span class="bad hd">(omitted from day total)</span>':''}<br><span class="hd">${esc(stDesc(s))}</span></span><span class="row"><button class="b g sm" onclick="openStage('edit','${s.id}','Setup')">Edit</button><button class="x" aria-label="Remove ${esc(s.name)}" onclick="delSt('${s.id}')">\u00d7</button></span></div>`).join(''):'<span class="hd">No stages yet. Tap Add stage to design one, or load a saved match from the Library.</span>';
+  return `<details class="sec" ${uiOpen('shooters')?'open':''} ontoggle="uiSet('shooters',this.open)"><summary><b>Shooters</b> <span class="hd">(${sh.length})</span></summary>
+  <div class="row" style="margin:8px 0"><input id="sn" aria-label="Shooter name" placeholder="Name" maxlength="40" autocapitalize="words" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')addSh()"><button class="b" onclick="addSh()">Add shooter</button></div>
+  ${sh.length?sh.map(s=>`<div class="item">${esc(s.name)}<button class="x" aria-label="Remove ${esc(s.name)}" onclick="delSh('${s.id}')">\u00d7</button></div>`).join(''):'<div class="hd" style="padding-bottom:6px">No shooters yet. Add everyone shooting today.</div>'}</details>
+  <div class="h2row"><h2>Stages <span class="hd">(${S.stages.length})</span></h2><button class="b" onclick="openStage('new',null,'Setup')">Add stage</button></div>
+  <div class="card">${rows}</div>
+  <details class="sec" ${uiOpen('share')?'open':''} ontoggle="uiSet('share',this.open)"><summary><b>Share the match</b></summary>
+  <p class="s">A plain-text outline of the drills and scoring to send to shooters. Discord caps messages at 2,000 characters, so use the text file for long matches.</p>
+  <div class="row" style="flex-wrap:wrap"><button class="b g" onclick="shareOutline('copy')">Copy for Discord</button><button class="b g" onclick="shareOutline('file')">Download text file</button></div>
+  ${S.stages.length?`<details style="margin:8px 0"><summary class="hd">Preview outline</summary><textarea readonly aria-label="Match outline preview">${esc(outline())}</textarea></details>`:''}</details>
+  <p class="s" style="margin-top:14px">Saved stages and matches are in the <button class="b g sm" onclick="go('Library')">Library</button>.</p>`;
+}
+function outline(){
+  let o='**Match Outline** ('+today()+')\n';
+  if(S.shooters.length)o+='Shooters: '+S.shooters.map(s=>s.name).join(', ')+'\n';
+  o+='\n**How scoring works**\nHit Factor (HF) = points ÷ time. Stage score = 100 × (your HF ÷ the stage winner\u2019s HF). Points-only stages use points instead of HF. Day total = sum of stage scores.\n';
+  S.stages.forEach((st,i)=>{
+    const f=st.off||{},L=[];
+    if(st.cadre){L.push('Progressive Hit Scoring (PHS): 4 points possible per target. First-round impact = 3, second-round impact = 2, third-round impact = 1, optional follow-up (F) impact = +1');if(tgtDesc(st))L.push('Targets: '+tgtDesc(st));if(Array.isArray(st.tg)&&st.tg.some(x=>x.size||x.dist))st.tg.forEach((x,j)=>L.push('  T'+(j+1)+': '+[x.size,x.dist,(st.cadre?'':x.hits+' hit'+(x.hits>1?'s':''))].filter(Boolean).join(', ')));if(+st.limit)L.push('Time limit: '+fmtT(st.limit)+'. Shots after time expires score 0. Time does not otherwise count');if(st.count=='all'||st.count=='last'||(st.nruns||1)>1)L.push('Multiple runs: '+(st.count=='all'?'all runs combined':st.count=='last'?'last run counts':'best run counts'));if(st.note)L.push('Notes: '+st.note);o+='\n**'+(i+1)+'. '+st.name+'**'+(st.omit?' (not counted toward the day total)':'')+'\n'+L.map(l=>'- '+l).join('\n')+'\n';return}
+    L.push('Points: A = 5'+(f.s?'':', subpar = 2')+(f.m?'':', miss = −5 (unengaged targets count as misses)')+(+st.rounds&&!f.x?', each shot over '+st.rounds+' rounds = −5':''));
+    if(+st.rounds)L.push('Max rounds: '+st.rounds);
+    if(tgtDesc(st))L.push(tgtDesc(st));if(Array.isArray(st.tg)&&st.tg.some(x=>x.size||x.dist))st.tg.forEach((x,j)=>L.push('  T'+(j+1)+': '+[x.size,x.dist,(st.cadre?'':x.hits+' hit'+(x.hits>1?'s':''))].filter(Boolean).join(', ')));
+    if(+st.limit&&!f.l)L.push('Time limit: '+fmtT(st.limit)+'. Targets not hit by the limit count as misses');
+    if(f.t)L.push('Points only: time does not count. Your score is the hits you make within the time limit');
+    else if(+st.floor&&!f.f)L.push('Time floor: '+fmtT(st.floor)+'. Faster times score as the floor');
+    if(st.count=='all'||st.count=='last'||(st.nruns||1)>1)L.push('Multiple runs: '+(st.count=='all'?'all runs combined':st.count=='last'?'last run counts':'best run counts'));
+    if(st.note)L.push('Notes: '+st.note);
+    o+='\n**'+(i+1)+'. '+st.name+'**'+(st.omit?' (not counted toward the day total)':'')+'\n'+L.map(l=>'- '+l).join('\n')+'\n';
+  });
+  return o;
+}
+function shareOutline(mode){if(!S.stages.length)return msg('Add stages first');const t=outline();mode=='copy'?copyText(t):dl('match-outline-'+today()+'.txt',t,'text/plain')}
+function addSh(){
+  const el=$('#sn'),n=((el&&el.value)||'').trim().replace(/\s+/g,' ');
+  if(!n)return msg('Enter a name first');
+  if(nameTaken(S.shooters,n))return msg('A shooter named "'+n+'" is already in this match');
+  if(S.shooters.length>=60)return msg('One match can hold up to 60 shooters');
+  S.shooters.push({id:uid(),name:n.slice(0,40)});save();render();const e2=$('#sn');if(e2&&e2.focus)e2.focus();
+}
+function delSh(id){ask('Remove this shooter and their runs?',()=>{S.shooters=S.shooters.filter(s=>s.id!=id);Object.keys(S.runs).forEach(k=>{if(isO(S.runs[k]))delete S.runs[k][id]});save();render()})}
+function delSt(id){ask('Remove this stage and its runs?',()=>{S.stages=S.stages.filter(s=>s.id!=id);delete S.runs[id];save();render()})}
+
+/* STAGE SETUP (hidden screen) */
+const DEFOFF={s:true,m:true,x:true,f:true,l:true,t:false};
+function draftFrom(s,mode,from){
+  const tg=s?(Array.isArray(s.tg)&&s.tg.length?s.tg.map(x=>({size:x.size||'',dist:x.dist||'',hits:String(x.hits||1)})):hitsPlan(s).map(h=>({size:'',dist:'',hits:String(h)}))):[];
+  return {mode,from,id:s?s.id:null,oldName:s?s.name:'',name:s?s.name:'',rounds:s&&+s.rounds?String(s.rounds):'',limit:s&&+s.limit?String(s.limit):'',floor:s&&+s.floor?String(s.floor):'',count:s?(s.count||'best'):'best',cadre:!!(s&&s.cadre),note:s?(s.note||''):'',off:s?{...(s.off||{})}:{...DEFOFF},tg,tsv:mode=='new',cat:(s&&s.cat)||'',newCat:''};
+}
+function openStage(mode,id,from){
+  const s=mode=='edit'?S.stages.find(x=>x.id==id):mode=='lib'?S.lib.find(x=>x.id==id):null;
+  if(mode!='new'&&!s)return;
+  DRAFT=draftFrom(s,mode,from||'Setup');go('Stage');
+}
+function closeStage(){const f=DRAFT?DRAFT.from:'Setup';DRAFT=null;go(f||'Setup')}
+const dset=(k,v)=>{DRAFT[k]=v};
+const dOff=(k,on)=>{DRAFT.off[k]=!on};
+function tgAdd(){if(DRAFT.tg.length>=60)return msg('A stage can have up to 60 targets');DRAFT.tg.push({size:'',dist:'',hits:'1'});render();const e=$('#tgs'+(DRAFT.tg.length-1));if(e&&e.focus)e.focus()}
+function tgDup(i){if(DRAFT.tg.length>=60)return msg('A stage can have up to 60 targets');DRAFT.tg.splice(i+1,0,{...DRAFT.tg[i]});render()}
+function tgDel(i){DRAFT.tg.splice(i,1);render()}
+function tgSet(i,k,v){DRAFT.tg[i][k]=v}
+function useTemplate(id){const s=S.lib.find(x=>x.id==id);if(!s)return;DRAFT=draftFrom(s,'new',DRAFT?DRAFT.from:'Setup');DRAFT.tsv=false;DRAFT.cat='';render();msg('Loaded "'+s.name+'". Adjust it, then tap Add stage.')}
+function catSelect(kind,D){
+  return `<div class="g4 fl" style="grid-template-columns:1fr 1fr"><div><label for="dcat">Category</label><select id="dcat" onchange="dset('cat',this.value)"><option value="">Uncategorized</option>${catList(kind).map(c=>`<option value="${esc(c)}" ${D.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div><div><label for="dnew">or a new category</label><input id="dnew" maxlength="40" value="${esc(D.newCat)}" oninput="dset('newCat',this.value)"></div></div>`;
+}
+function vStage(){
+  const D=DRAFT,o=D.off,isNew=D.mode=='new';
+  const ck=(id,l,k)=>`<label class="ck"><input type="checkbox" id="${id}" ${!o[k]?'checked':''} onchange="dOff('${k}',this.checked)"> ${l}</label>`;
+  const sel=v=>D.count==v?'selected':'';
+  const libBlock=isNew&&S.lib.length?`<details class="sec" ${UI.pick===true?'open':''} ontoggle="uiSet('pick',this.open)"><summary><b>Start from a library stage</b> <span class="hd">(${S.lib.length})</span></summary>${libGroups('stage','pick')}</details>`:'';
+  const tgRows=D.tg.map((x,i)=>`<div class="tgt fl"><div class="row"><b>T${i+1}</b>${D.cadre?'<span style="flex:1"></span>':`<div style="flex:1"><label for="tgh${i}">Hits needed</label><input id="tgh${i}" inputmode="numeric" maxlength="2" value="${esc(x.hits)}" oninput="tgSet(${i},'hits',this.value)"></div>`}<button class="b g sm" aria-label="Copy target ${i+1}" onclick="tgDup(${i})">Copy</button><button class="x" aria-label="Remove target ${i+1}" onclick="tgDel(${i})">\u00d7</button></div><div class="row"><div style="flex:1"><label for="tgs${i}">Size</label><input id="tgs${i}" maxlength="24" placeholder="e.g. 8 in plate" value="${esc(x.size)}" oninput="tgSet(${i},'size',this.value)"></div><div style="flex:1"><label for="tgd${i}">Distance</label><input id="tgd${i}" maxlength="24" placeholder="e.g. 15 yd" value="${esc(x.dist)}" oninput="tgSet(${i},'dist',this.value)"></div></div></div>`).join('');
+  const saveRow=isNew?`<label class="ck"><input type="checkbox" id="tsv" ${D.tsv?'checked':''} onchange="dset('tsv',this.checked);render()"> Save to the stage library</label>${D.tsv?catSelect('stage',D):''}`:D.mode=='edit'?`<label class="ck"><input type="checkbox" id="tsv" ${D.tsv?'checked':''} onchange="dset('tsv',this.checked);render()"> Also update the library copy of this stage</label>${D.tsv?catSelect('stage',D):''}`:catSelect('stage',D);
+  return `<div class="row" style="margin:8px 0"><button class="b g" onclick="closeStage()">\u2190 Back</button></div>
+  ${libBlock}
+  <p class="s">Hits always count, and time counts by default. Everything else is optional: leave a field blank, and tick only the factors you want scored. For time limit and floor, a plain number is seconds (30 = 30 seconds) and m:ss is minutes and seconds (1:30 = 1 minute 30 seconds).</p>
+  <div class="fl"><label for="tn">Stage name</label><input id="tn" maxlength="40" autocapitalize="words" autocomplete="off" value="${esc(D.name)}" oninput="dset('name',this.value)"></div>
+  <div class="g4 fl" style="grid-template-columns:repeat(3,1fr)"><div><label for="tr">Max rounds</label><input id="tr" inputmode="numeric" maxlength="3" value="${esc(D.rounds)}" oninput="dset('rounds',this.value)"></div><div><label for="tl">Time limit</label><input id="tl" placeholder="m:ss" value="${esc(D.limit)}" oninput="dset('limit',this.value)"></div><div><label for="tf">Floor</label><input id="tf" placeholder="m:ss" value="${esc(D.floor)}" oninput="dset('floor',this.value)"></div></div>
+  <div class="g4 fl" style="grid-template-columns:1fr"><div><label for="tco">If a shooter has several runs</label><select id="tco" onchange="dset('count',this.value)"><option value="best" ${sel('best')}>Best run counts</option><option value="last" ${sel('last')}>Last run counts</option><option value="all" ${sel('all')}>All runs combined</option></select></div></div>
+  <div class="opt"><label class="ck"><input type="checkbox" id="fc" ${D.cadre?'checked':''} onchange="dset('cadre',this.checked);render()"> Progressive Hit Scoring (PHS)</label><div class="hd">4 points possible per target. 1st-round impact 3, 2nd 2, 3rd 1, optional follow-up (F) +1. Shots after the time limit score 0. Time does not count.</div></div>
+  <div class="card" id="fcard" ${D.cadre?'hidden':''}><div class="hd">Scored factors</div>${ck('fs','Subpar hits (2 pts)','s')}${ck('fm','Misses (\u22125 each)','m')}${ck('fx','Extra shots over max rounds (\u22125 each)','x')}${ck('ff','Time floor','f')}${ck('fl','Time limit (targets not hit by the limit count as misses)','l')}${ck('ft','Time counts in the score (turn off for PRS-style: points from hits within the limit)','t')}</div>
+  <div class="card"><div class="h2row"><b>Targets</b><button class="b g sm" onclick="tgAdd()">Add target</button></div>
+  <p class="hd" style="margin:4px 0">${D.tg.length?'Hits needed is how many hits each target must take. Size and distance are optional notes shown to shooters.':'No targets yet. Tap Add target for each target. Targets let the app count targets not hit as misses.'}</p>${tgRows}</div>
+  <div class="fl"><label for="tnote">Notes</label><input id="tnote" maxlength="160" placeholder="Position, start, rules" value="${esc(D.note)}" oninput="dset('note',this.value)"></div>
+  ${saveRow}
+  <div class="row" style="margin-top:12px"><button class="b" onclick="saveStage()">${isNew?'Add stage':D.mode=='lib'?'Save to library':'Save changes'}</button><button class="b g" onclick="closeStage()">Cancel</button></div>`;
+}
+function saveStage(){
+  const D=DRAFT,n=D.name.trim().replace(/\s+/g,' '),ok=()=>{};
+  if(!n)return msg('Enter a stage name first');
+  const wn=v=>{v=String(v).trim();return v===''||/^\d+$/.test(v)};
+  if(!wn(D.rounds))return choose('Max rounds must be a whole number, 0 or more.',['OK'],ok);
+  if(!validTime(D.limit))return choose('Time limit must be seconds (30) or m:ss (1:30), no more than 24 hours.',['OK'],ok);
+  if(!validTime(D.floor))return choose('Floor must be seconds (1.5) or m:ss (0:02), no more than 24 hours.',['OK'],ok);
+  for(let i=0;i<D.tg.length;i++){const h=String(D.tg[i].hits).trim();if(!/^\d+$/.test(h)||+h<1||+h>20)return choose('Target '+(i+1)+': hits needed must be a whole number from 1 to 20.',['OK'],ok)}
+  if(D.mode!='lib'&&nameTaken(S.stages,n,D.mode=='edit'?D.id:null))return choose('This match already has a stage named "'+n+'". Pick a different name.',['OK'],ok);
+  if(D.mode=='lib'&&nameTaken(S.lib,n,D.id))return choose('The stage library already has a stage named "'+n+'". Pick a different name.',['OK'],ok);
+  const cat=D.newCat.trim()?D.newCat.trim().slice(0,40):D.cat;
+  const f={name:n.slice(0,40),rounds:parseInt(D.rounds,10)||0,limit:parseT(D.limit),floor:parseT(D.floor),count:D.count,note:D.note.trim().slice(0,160),cadre:!!D.cadre,off:{...D.off},tg:D.tg.map(x=>({size:String(x.size).trim().slice(0,24),dist:String(x.dist).trim().slice(0,24),hits:Math.max(1,parseInt(x.hits,10)||1)})),targets:D.tg.length,hpt:''};
+  const copy=s=>({...s,id:uid(),nruns:1,omit:false,omitRuns:[],fin:[],cat});
+  const finish=()=>{ensureCat('stage',cat);save();closeStage()};
+  if(D.mode=='lib'){Object.assign(S.lib.find(x=>x.id==D.id),f,{cat});return finish()}
+  if(D.mode=='edit'){
+    const s=S.stages.find(x=>x.id==D.id);Object.assign(s,f);
+    if(D.tsv){const ex=S.lib.find(l=>l.name==s.name)||S.lib.find(l=>l.name==D.oldName);if(ex)Object.assign(ex,copy(s),{id:ex.id});else S.lib.push(copy(s))}
+    return finish();
+  }
+  const commit=rep=>{const s={id:uid(),nruns:1,omit:false,omitRuns:[],fin:[],...f};S.stages.push(s);if(D.tsv){const ex=S.lib.find(l=>l.name==s.name);if(ex&&rep)Object.assign(ex,copy(s),{id:ex.id});else if(!ex)S.lib.push(copy(s))}finish()};
+  if(D.tsv&&S.lib.some(l=>l.name==n))ask('Replace the library stage named "'+n+'" with this version?',()=>commit(true));else commit(false);
+}
+
+/* LIBRARY (stages and matches, with categories) */
+const libItems=kind=>kind=='stage'?S.lib:S.matchLib;
+function catList(kind){const base=(S.cats&&S.cats[kind])||[];const extra=[...new Set(libItems(kind).map(i=>i.cat||'').filter(c=>c&&!base.includes(c)))].sort((a,b)=>a.localeCompare(b));return [...base,...extra]}
+function ensureCat(kind,c){if(!c)return;S.cats=S.cats||{stage:[],match:[]};if(!catList(kind).includes(c))S.cats[kind].push(c)}
+function addCat(kind){const el=$('#nc_'+kind),n=((el&&el.value)||'').trim().slice(0,40);if(!n)return msg('Type a category name first');if(catList(kind).some(c=>c.toLowerCase()==n.toLowerCase()))return msg('That category already exists');ensureCat(kind,n);save();render()}
+function renameCat(kind,idx){const old=catList(kind)[idx];askText('Rename category',old,v=>{if(!v||v==old)return;if(catList(kind).some((c,j)=>j!=idx&&c.toLowerCase()==v.toLowerCase()))return msg('That category already exists');libItems(kind).forEach(i=>{if(i.cat==old)i.cat=v});const ix=S.cats[kind].indexOf(old);if(ix>=0)S.cats[kind][ix]=v;else S.cats[kind].push(v);save();render()})}
+function delCat(kind,idx){const old=catList(kind)[idx];ask('Delete the category "'+old+'"? Its items move to Uncategorized.',()=>{libItems(kind).forEach(i=>{if(i.cat==old)i.cat=''});S.cats[kind]=S.cats[kind].filter(c=>c!=old);save();render()})}
+function setCat(kind,id,idx){const it=libItems(kind).find(x=>x.id==id);if(!it)return;it.cat=idx===''?'':catList(kind)[+idx]||'';save();render()}
+function libGroups(kind,mode){
+  const items=libItems(kind),cats=catList(kind);
+  if(!items.length&&!cats.length)return mode=='pick'?'':'<div class="hd" style="padding:4px 0 8px">Nothing saved yet.</div>';
+  const sel=i=>`<select aria-label="Category for ${esc(i.name)}" onchange="setCat('${kind}','${i.id}',this.value)" style="width:auto;max-width:100%"><option value="">Uncategorized</option>${cats.map((c,j)=>`<option value="${j}" ${(i.cat||'')===c?'selected':''}>${esc(c)}</option>`).join('')}</select>`;
+  const row=i=>{
+    if(mode=='pick')return `<div class="item" style="flex-wrap:wrap"><span>${esc(i.name)}<br><span class="hd">${esc(stDesc(i))}</span></span><button class="b sm" onclick="useTemplate('${i.id}')">Use</button></div>`;
+    if(kind=='stage')return `<div class="item" style="flex-wrap:wrap"><span>${esc(i.name)}<br><span class="hd">${esc(stDesc(i))}</span></span><span class="row"><button class="b sm" onclick="useLib('${i.id}')">Add to match</button><button class="b g sm" onclick="openStage('lib','${i.id}','Library')">Edit</button><button class="x" aria-label="Delete ${esc(i.name)} from the stage library" onclick="delLib('${i.id}')">\u00d7</button></span><span style="width:100%">${sel(i)}</span></div>`;
+    return `<div class="item" style="flex-wrap:wrap"><span>${esc(i.name)}<br><span class="hd">${i.stages.length} stage${i.stages.length==1?'':'s'}${(i.shooters||[]).length?', '+i.shooters.length+' shooter'+(i.shooters.length==1?'':'s'):''}: ${esc(i.stages.map(s=>s.name).join(', '))}</span></span><span class="row"><button class="b sm" onclick="loadMatch('${i.id}')">Load</button><button class="b g sm" onclick="exportMatch('${i.id}')">Export</button><button class="x" aria-label="Delete ${esc(i.name)} from the match library" onclick="delMatch('${i.id}')">\u00d7</button></span><span style="width:100%">${sel(i)}</span></div>`;
+  };
+  const group=(cat,idx)=>{
+    const its=items.filter(i=>(i.cat||'')===cat);if(mode=='pick'&&!its.length)return '';
+    if(mode=='page'&&cat===''&&!its.length&&cats.length)return '';
+    const key=mode+':'+kind+':'+(cat===''?'_u':idx);
+    const tools=(mode=='page'&&cat!=='')?`<div class="row" style="margin:6px 0"><button class="b g sm" onclick="renameCat('${kind}',${idx})">Rename category</button><button class="b g sm" onclick="delCat('${kind}',${idx})">Delete category</button></div>`:'';
+    return `<details class="sec" ${uiOpen(key)?'open':''} ontoggle="uiSet('${key}',this.open)"><summary><b>${cat===''?'Uncategorized':esc(cat)}</b> <span class="hd">(${its.length})</span></summary>${tools}${its.map(row).join('')||'<div class="hd" style="padding:4px 0 8px">Nothing here yet.</div>'}</details>`;
+  };
+  return cats.map((c,idx)=>group(c,idx)).join('')+group('',-1);
+}
+function vLibrary(){
+  const cats=catList('match');
+  return `<details class="sec" ${uiOpen('lib:stage')?'open':''} ontoggle="uiSet('lib:stage',this.open)"><summary><b>Stage library</b> <span class="hd">(${S.lib.length})</span></summary>
+  <p class="s">Saved stages. Add one to the current match, or edit it. Sort them into your own categories. New stages are saved here from the stage screen.</p>
+  <div class="row" style="margin-bottom:8px"><input id="nc_stage" aria-label="New stage category" placeholder="New category" maxlength="40" autocomplete="off" onkeydown="if(event.key==='Enter')addCat('stage')"><button class="b g" onclick="addCat('stage')">Add category</button></div>
+  ${libGroups('stage','page')}</details>
+  <details class="sec" ${uiOpen('lib:match')?'open':''} ontoggle="uiSet('lib:match',this.open)"><summary><b>Match library</b> <span class="hd">(${S.matchLib.length})</span></summary>
+  <p class="s">Saved matches. Load one to fill in all its stages (and shooters, if you included them) in one tap.</p>
+  <div class="card"><b>Save the current match</b> <span class="hd">(${S.stages.length} stage${S.stages.length==1?'':'s'}, ${S.shooters.length} shooter${S.shooters.length==1?'':'s'})</span>
+  <div class="row" style="margin-top:8px"><input id="mn" aria-label="Match name" placeholder="Match name" maxlength="40" autocomplete="off" onkeydown="if(event.key==='Enter')saveMatchToLib()"><button class="b" onclick="saveMatchToLib()">Save match</button></div>
+  <div class="g4 fl" style="grid-template-columns:1fr"><div><label for="mcat">Category</label><select id="mcat"><option value="">Uncategorized</option>${cats.map((c,j)=>`<option value="${j}">${esc(c)}</option>`).join('')}</select></div></div>
+  <label class="ck"><input type="checkbox" id="msh" checked> Include shooters</label></div>
+  <div class="row" style="margin-bottom:8px"><input id="nc_match" aria-label="New match category" placeholder="New category" maxlength="40" autocomplete="off" onkeydown="if(event.key==='Enter')addCat('match')"><button class="b g" onclick="addCat('match')">Add category</button></div>
+  ${libGroups('match','page')}</details>`;
+}
+function useLib(id){const s=S.lib.find(x=>x.id==id);if(!s)return;if(S.stages.some(x=>x.name.toLowerCase()==s.name.toLowerCase()))return msg('This match already has "'+s.name+'"');S.stages.push({...s,id:uid(),cat:'',nruns:1,omit:false,omitRuns:[],fin:[]});S.saved=false;save();msg('Added "'+s.name+'" to the match')}
+function delLib(id){ask('Delete this stage from the library? Your drill log is not affected.',()=>{S.lib=S.lib.filter(l=>l.id!=id);save();render()})}
+function saveMatchToLib(){
+  const n=(($('#mn')&&$('#mn').value)||'').trim().slice(0,40);
+  if(!n)return msg('Enter a match name first');
+  if(!S.stages.length)return msg('Add stages to the match first');
+  const sel=$('#mcat'),cat=sel&&sel.value!==''?(catList('match')[+sel.value]||''):'';
+  const m={id:uid(),name:n,cat,stages:S.stages.map(s=>({...s,id:uid(),nruns:1,omit:false,omitRuns:[],fin:[],cat:''})),shooters:$('#msh').checked?S.shooters.map(s=>s.name):[]};
+  const go2=()=>{S.matchLib=(S.matchLib||[]).filter(x=>x.name!=n);S.matchLib.push(m);save();render();msg('Saved "'+n+'" to the match library')};
+  (S.matchLib||[]).some(x=>x.name==n)?ask('Replace the saved match named "'+n+'"?',go2):go2();
+}
+
+/* SCORE */
+function vScore(){
+  if(!S.shooters.length||!S.stages.length)return '<div class="card">Add at least one shooter and one stage in Setup first.</div>';
+  if(!S.stages.find(s=>s.id==cur))cur=S.stages[0].id;
+  const st=S.stages.find(s=>s.id==cur),N=st.nruns||1,o=st.off||{},x=!!+st.rounds&&!o.x;
+  if(cr[cur]==null||cr[cur]>=N)cr[cur]=N-1;
+  const i=cr[cur],om=st.omitRuns||[];
+  const F=st.cadre?[['c1','1st-round hits'],['c2','2nd-round hits'],['c3','3rd-round hits'],['cf','Follow-up (F)'],['t','Time (optional)']]:[['a','A hits'],...(o.s?[]:[['s','Subpar']]),...(o.m?[]:[['m',planTotal(st)?'Miss':'Miss + unengaged']]),...(x?[['x','Extra shots']]:[]),['t',o.t?'Time (optional)':'Time']],cols=F.length>4?3:F.length;
+  return `<select id="sel" onchange="cur=this.value;render()" aria-label="Stage">${S.stages.map(s=>`<option value="${s.id}" ${s.id==cur?'selected':''}>${esc(s.name)}${s.omit?' (omitted)':''}</option>`).join('')}</select>
+  ${st.cadre?'<p class="s" style="margin-top:8px">PHS: 1st-round hit = 3, 2nd = 2, 3rd = 1, follow-up (F) = +1. Count only hits made before time expires. Time is optional.</p>':''}<p class="s" style="margin-top:8px;${st.cadre?'display:none':''}">A = 5 pts${o.s?'':', Subpar = 2'}${o.m?'':', Miss = \u22125'}.${x?' Each extra shot over '+st.rounds+' rounds = \u22125.':''}${o.m?'':(planTotal(st)?' Targets not hit count as misses when you finalize the run.':' Enter any unengaged target under Miss. Add targets to the stage and the app counts them for you.')} Time: seconds (95) or m:ss (1:35.5).</p>
+  ${stDesc(st,true)?`<p class="s"><b>${esc(stDesc(st,true))}</b></p>`:''}
+  ${st.note?`<p class="s">Notes: ${esc(st.note)}</p>`:''}
+  ${+st.limit>0&&(st.cadre||!o.l)?timerMarkup(st):''}
+  ${N>1?`<div class="row" style="flex-wrap:wrap;margin:8px 0">${Array.from({length:N},(_,k)=>`<button class="chip ${k==i?'on':''}" onclick="cr[cur]=${k};render()">Run ${k+1}${om.includes(k)?' (omitted)':''}</button>`).join('')}</div>`:''}
+  <label class="ck"><input type="checkbox" ${om.includes(i)?'checked':''} onchange="omitRun(${i},this.checked)"> Omit ${N>1?'run '+(i+1):'this run'} from totals</label>
+  <label class="ck"><input type="checkbox" ${st.omit?'checked':''} onchange="omitDrill(this.checked)"> Omit whole drill from day total</label>
+  ${(!st.cadre&&!o.m&&planTotal(st))?`<label class="ck"><input type="checkbox" ${isFin(st,i)?'checked':''} onchange="finRun(${i},this.checked)"> Finalize ${N>1?'run '+(i+1):'this run'}: targets not hit count as misses</label>`:''}
+  ${shotPanel(st)}
+  ${S.shooters.map(sh=>{const r=runsOf(st.id,sh.id)[i]||{},ro=hasTh(r)&&!st.cadre&&hitsPlan(st).length>0;return `<div class="card"><b>${esc(sh.name)}</b><div class="g4" style="grid-template-columns:repeat(${cols},1fr)">${F.map(([k,l])=>`<div><label for="${k}${sh.id}">${l}</label><input id="${k}${sh.id}" class="${fieldBad(k,r[k])?'inv':''}" inputmode="${k=='t'?'text':'numeric'}" placeholder="${k=='t'?'m:ss':''}" value="${esc(ro&&k=='a'?derA(st,r):(r[k]??''))}" ${ro&&k=='a'?'readonly title="Calculated from the hits by target"':''} oninput="setRun('${sh.id}','${k}',this.value)"></div>`).join('')}</div>${multiHit(st)&&!st.cadre?byTargetHtml(st,sh,r,i):''}<div class="hf" id="hf${sh.id}">${hfTxt(st,sh)}</div></div>`}).join('')}
+  <div class="row" style="flex-wrap:wrap"><button class="b" onclick="nextRun()">${i<N-1?'Go to next run':'Start next run'}</button>${N>1?'<button class="b g" onclick="delRun()">Remove last run</button>':''}</div>`;
+}
+/* SHOT RECORDER */
+const SHOT_WORKLET=`class ShotDetector extends AudioWorkletProcessor{
+  constructor(){super();this.armed=false;this.t0=0;this.quiet=0;this.thr=.6;this.gap=.08;this.last=-9;this.pk=0;this.n=0;
+    this.port.onmessage=e=>{const m=e.data;if(m.cmd==='arm'){this.armed=true;this.t0=m.t0;this.quiet=m.quiet||0;this.last=-9;if(m.thr!=null)this.thr=m.thr;if(m.gap!=null)this.gap=m.gap}else if(m.cmd==='disarm'){this.armed=false}else if(m.cmd==='cfg'){if(m.thr!=null)this.thr=m.thr;if(m.gap!=null)this.gap=m.gap}}}
+  process(inputs){
+    const ch=inputs[0]&&inputs[0][0];if(!ch)return true;
+    const shots=[];let pk=0;
+    for(let i=0;i<ch.length;i++){const a=Math.abs(ch[i]);if(a>pk)pk=a;
+      if(this.armed){const t=(currentFrame+i)/sampleRate;if(t>=this.t0+this.quiet&&a>=this.thr&&t-this.last>=this.gap){shots.push(t-this.t0);this.last=t}}}
+    if(pk>this.pk)this.pk=pk;this.n+=ch.length;
+    if(shots.length||this.n>=2048){this.port.postMessage({shots,pk:this.pk});this.pk=0;this.n=0}
+    return true;
+  }
+}
+registerProcessor('shot-detector',ShotDetector);`;
+const SP=(S.prefs&&S.prefs.shot)||{};
+const SHOT={ctx:null,stream:null,node:null,iv:null,on:false,thr:SP.thr??.6,gap:SP.gap??.08,delay:SP.delay??3,rand:SP.rand??false,t0:0,lvl:0,pending:[],sid:null,hid:null,ri:0,who:null,err:'',open:false,html:''};
+const shotsOf=(sid,hid,ri)=>((runsOf(sid,hid)[ri]||{}).shots)||[];
+const shotWho=()=>SHOT.who&&S.shooters.some(s=>s.id==SHOT.who)?SHOT.who:S.shooters[0].id;
+function shotSet(sid,hid,ri,arr){S.runs[sid]=S.runs[sid]||{};const a=runsOf(sid,hid).slice();while(a.length<=ri)a.push({});a[ri]={...a[ri],shots:arr};S.runs[sid][hid]=a;S.saved=false;save()}
+function shotCfg(){if(SHOT.node)SHOT.node.port.postMessage({cmd:'cfg',thr:SHOT.thr,gap:SHOT.gap})}
+function shotPref(k,v){
+  if(k=='delay'){const d=parseFloat(v);v=isNaN(d)?0:Math.min(10,Math.max(0,d))}
+  SHOT[k]=v;S.prefs=S.prefs||{};S.prefs.shot={...(S.prefs.shot||{}),[k]:v};save();
+  if(k=='thr'||k=='gap')shotCfg();
+}
+function shotBeep(ctx,t0){
+  const o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.value=2500;
+  g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.9,t0+.005);g.gain.setValueAtTime(.9,t0+.3);g.gain.exponentialRampToValueAtTime(.0001,t0+.32);
+  o.connect(g);g.connect(ctx.destination);o.start(t0);o.stop(t0+.34);
+}
+function shotFlush(){
+  if(!SHOT.pending.length||SHOT.sid==null)return;
+  const add=SHOT.pending.splice(0);
+  shotSet(SHOT.sid,SHOT.hid,SHOT.ri,[...shotsOf(SHOT.sid,SHOT.hid,SHOT.ri),...add]);
+}
+function shotTick(){
+  shotFlush();awake();
+  const l=$('#shotLvl');if(l)l.style.width=Math.min(100,SHOT.lvl*100)+'%';SHOT.lvl*=.7;
+  const o=$('#shotOut'),st=S.stages.find(s=>s.id==cur);
+  if(o&&st&&S.shooters.length){const h=shotOut(st);if(h!==SHOT.html){SHOT.html=h;o.innerHTML=h}}
+}
+async function shotStart(){
+  const st=S.stages.find(s=>s.id==cur);if(!st)return;
+  const who=shotWho(),ri=cr[cur];
+  const begin=async()=>{
+    SHOT.err='';
+    try{
+      if(!SHOT.ctx){
+        const AC=window.AudioContext||window.webkitAudioContext;
+        if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!AC)throw new Error('This page cannot use the microphone. It needs to be opened from its web address, not from a saved file.');
+        SHOT.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+        const ctx=new AC();
+        if(!ctx.audioWorklet||typeof AudioWorkletNode==='undefined'){try{ctx.close()}catch(x){}throw new Error('This browser does not support AudioWorklet, which the shot recorder needs. Update Chrome and try again.')}
+        const url=URL.createObjectURL(new Blob([SHOT_WORKLET],{type:'text/javascript'}));
+        try{await ctx.audioWorklet.addModule(url)}finally{URL.revokeObjectURL(url)}
+        const src=ctx.createMediaStreamSource(SHOT.stream),node=new AudioWorkletNode(ctx,'shot-detector',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
+        node.port.onmessage=e=>{const m=e.data||{};if(m.shots&&m.shots.length)SHOT.pending.push(...m.shots);if(m.pk>SHOT.lvl)SHOT.lvl=m.pk};
+        src.connect(node);node.connect(ctx.destination);
+        SHOT.ctx=ctx;SHOT.node=node;
+      }
+      await SHOT.ctx.resume();
+      SHOT.sid=cur;SHOT.hid=who;SHOT.ri=ri;SHOT.pending=[];
+      shotSet(cur,who,ri,[]);
+      let d=SHOT.delay;if(SHOT.rand&&d>1)d=1+Math.random()*(d-1);
+      const now=SHOT.ctx.currentTime;
+      if(d>0){SHOT.t0=now+d;shotBeep(SHOT.ctx,SHOT.t0)}else SHOT.t0=now+.02;
+      SHOT.node.port.postMessage({cmd:'arm',t0:SHOT.t0,quiet:d>0?.32:0,thr:SHOT.thr,gap:SHOT.gap});
+      SHOT.on=true;
+      if(!SHOT.iv)SHOT.iv=setInterval(shotTick,150);
+    }catch(e){
+      try{if(SHOT.stream&&!SHOT.ctx){SHOT.stream.getTracks().forEach(k=>k.stop());SHOT.stream=null}}catch(x){}
+      const loc=window.location||{protocol:'unknown:'};let dg='page: '+loc.protocol+', secure: '+(window.isSecureContext?'yes':'no');
+      try{const p=await navigator.permissions.query({name:'microphone'});dg+=', mic permission: '+p.state}catch(x){}
+      const local=/^(file|content):/.test(loc.protocol)||!window.isSecureContext;
+      SHOT.err=(e&&e.name=='NotAllowedError'?(local?'The browser will not ask for microphone access on a page opened from a file.':'Microphone permission was denied. Allow it in the browser or Android site settings and try again.'):(e&&e.message)||'Microphone error')+' ['+dg+']';
+      SHOT.on=false;
+    }
+    shotTick();
+  };
+  if(shotsOf(cur,who,ri).length)ask('Replace the shots already recorded for this shooter and run?',begin);else await begin();
+}
+function shotStop(){shotFlush();SHOT.on=false;if(SHOT.node)SHOT.node.port.postMessage({cmd:'disarm'});shotTick()}
+function shotRelease(){
+  shotFlush();SHOT.on=false;
+  if(SHOT.iv){clearInterval(SHOT.iv);SHOT.iv=null}
+  try{if(SHOT.node){SHOT.node.port.onmessage=null;SHOT.node.disconnect()}if(SHOT.stream)SHOT.stream.getTracks().forEach(k=>k.stop());if(SHOT.ctx)SHOT.ctx.close()}catch(e){}
+  SHOT.ctx=null;SHOT.stream=null;SHOT.node=null;
+}
+function shotDel(k){
+  if(!S.stages.some(s=>s.id==cur))return;
+  shotFlush();const w=shotWho(),a=shotsOf(cur,w,cr[cur]);
+  shotSet(cur,w,cr[cur],a.filter((_,j)=>j!=k));shotTick();
+}
+function shotClear(){
+  ask('Clear all recorded shots for this shooter and run?',()=>{shotFlush();shotSet(cur,shotWho(),cr[cur],[]);shotTick()});
+}
+function shotOut(st){
+  if(SHOT.err)return `<span class="bad">${esc(SHOT.err)}</span>`;
+  const who=shotWho(),ri=cr[st.id],sh=shotsOf(st.id,who,ri),rec=SHOT.on&&SHOT.sid==st.id&&SHOT.hid==who&&SHOT.ri==ri;
+  let h=rec?(SHOT.ctx&&SHOT.ctx.currentTime<SHOT.t0?'<b>Get ready...</b> ':'<b>Recording...</b> '):'';
+  h+=sh.length?`${sh.length} shot${sh.length==1?'':'s'}${+st.rounds?' (max '+st.rounds+')':''}`:(rec?'':'<span class="hd">No shots recorded. Press Start'+(SHOT.delay>0?'. A beep sounds after the delay, then shoot.':', then shoot.')+'</span>');
+  if(+st.rounds&&sh.length>st.rounds)h+=`<div class="bad">More shots than the ${st.rounds} allowed. Remove any false detections.</div>`;
+  if(sh.length)h+='<div class="hd" style="margin-top:6px">Remove false detections with the x.</div>'+sh.map((t,k)=>`<div class="item"><span>#${k+1} at ${f2(t)}s${k?' \u00b7 split '+f2(t-sh[k-1])+'s':''}</span><button class="x" aria-label="Remove shot ${k+1}" onclick="shotDel(${k})">\u00d7</button></div>`).join('');
+  return h;
+}
+function shotPanel(st){
+  if(SHOT.on&&(SHOT.sid!=st.id||SHOT.ri!=cr[st.id]))shotStop();
+  const w=shotWho();SHOT.who=w;SHOT.html='';
+  return `<details class="card" ${SHOT.open?'open':''} ontoggle="SHOT.open=this.open"><summary><b>Shot recorder</b> <span class="hd">(uses the microphone)</span></summary>
+  <div class="row" style="margin-top:8px;flex-wrap:wrap"><select id="shotWho" aria-label="Shooter" onchange="SHOT.who=this.value;shotTick()" style="width:auto">${S.shooters.map(s=>`<option value="${s.id}" ${s.id==w?'selected':''}>${esc(s.name)}</option>`).join('')}</select><button class="b" onclick="shotStart()">Start</button><button class="b g" onclick="shotStop()">Stop</button><button class="b g" onclick="shotClear()">Clear</button></div>
+  <div class="g4" style="grid-template-columns:1fr 1fr"><div><label for="shotD">Start delay (0 to 10 s)</label><input id="shotD" inputmode="decimal" value="${SHOT.delay}" oninput="shotPref('delay',this.value)" onchange="this.value=SHOT.delay"></div><div><label class="ck" style="margin:22px 0 0"><input type="checkbox" ${SHOT.rand?'checked':''} onchange="shotPref('rand',this.checked)"> Randomize (1 s to the delay)</label></div></div>
+  <div class="meter"><i id="shotLvl"></i><b id="shotThr" style="left:${SHOT.thr*100}%"></b></div>
+  <div class="g4" style="grid-template-columns:1fr 1fr"><div><label for="shotS">Sensitivity (lower = more sensitive)</label><input id="shotS" type="range" min="5" max="95" value="${Math.round(SHOT.thr*100)}" oninput="shotPref('thr',this.value/100);$('#shotThr').style.left=this.value+'%'"></div><div><label for="shotG">Minimum split (ms)</label><input id="shotG" inputmode="numeric" value="${Math.round(SHOT.gap*1000)}" oninput="shotPref('gap',(+this.value||80)/1000)"></div></div>
+  <div id="shotOut" style="margin-top:8px">${shotOut(st)}</div></details>`;
+}
+function hfTxt(st,sh){
+  const N=st.nruns||1,i=cr[st.id]??N-1,rs=runsOf(st.id,sh.id),r=rs[i]||{},o=st.off||{},om=st.omitRuns||[],tm=!noTime(st);
+  const n=(+r.a||0)+(o.s?0:+r.s||0)+(o.m?0:+r.m||0);let w='';
+  const errs=runErrors(st,r);
+  if(errs.length)w+=errs.map(m=>`<div class="bad">${esc(m)}</div>`).join('')+'<div class="bad">This run is not scored until the entry is fixed.</div>';
+  if(!errs.length&&+st.rounds&&n){if(n>st.rounds&&!o.x)w+=`<div class="bad">${n} hits and misses entered, over the ${st.rounds} allowed. Enter the extras under Extra shots.</div>`}
+  const c0=calcRun(st,r,isFin(st,i));if(c0&&!st.cadre&&!o.m&&planTotal(st)){const mt=+r.m||0;if(c0.auto)w+=`<div class="bad">${c0.auto} unengaged target${c0.auto>1?'s':''} counted as ${c0.auto>1?'misses':'a miss'}.</div>`;else if(!isFin(st,i)&&c0.short>mt)w+=`<div class="hd">${c0.short-mt} target${c0.short-mt>1?'s':''} not hit yet. ${c0.short-mt>1?'They count':'It counts'} as a miss when the run is finalized.</div>`}
+  if(c0&&c0.over)w+=`<div class="bad">Over the ${fmtT(st.limit)} limit. ${tm?'Time scores as the limit. ':''}${st.cadre?'Shots after time expires score 0, so count only hits made in time.':(planTotal(st)?'Targets not hit by the limit count as misses when the run is finalized.':'Targets not hit by the limit count as misses. Enter them under Miss.')}</div>`;
+  const c=calc(st,sh);
+  let h=c?`${N>1?(c.run=='all'?'All runs combined: ':'Counts (Run '+c.run+'): '):''}${c.pts} pts${st.cadre&&+st.targets?' of '+4*st.targets:''}${tm?' in '+fmtT(c.t)+' = HF '+f2(c.hf):''}`:`<span class="hd">Enter ${tm?'time':'hits'} to score</span>`;
+  if(N>1)h+=`<div class="hd">${Array.from({length:N},(_,k)=>{const q2=calcRun(st,rs[k],isFin(st,k));return 'R'+(k+1)+' '+(q2?f2(q2.hf):'\u2014')+(om.includes(k)?' (omitted)':'')}).join(' \u00b7 ')}</div>`;
+  return h+w;
+}
+function setRun(shId,k,v){
+  const st=S.stages.find(s=>s.id==cur),sh=S.shooters.find(s=>s.id==shId),i=cr[cur];
+  S.runs[cur]=S.runs[cur]||{};const a=runsOf(cur,shId).slice();while(a.length<=i)a.push({});
+  a[i]={...a[i],[k]:v};S.runs[cur][shId]=a;S.saved=false;save();$('#hf'+shId).innerHTML=hfTxt(st,sh);
+  const el=$('#'+k+shId);if(el)el.classList.toggle('inv',fieldBad(k,v));
+  if(k=='s'){const ae=$('#a'+shId);if(ae&&ae.readOnly)ae.value=derA(st,a[i])}
+}
+function nextRun(){const st=S.stages.find(s=>s.id==cur),N=st.nruns||1;if(cr[cur]>=N-1&&!S.shooters.some(sh=>hasData(runsOf(st.id,sh.id)[cr[cur]])))return msg('Enter scores for this run before starting the next one');if(!st.cadre&&planTotal(st)&&!isFin(st,cr[cur]))st.fin=[...(st.fin||[]),cr[cur]];if(cr[cur]<N-1)cr[cur]++;else{st.nruns=N+1;cr[cur]=N}S.saved=false;save();render()}
+function delRun(){
+  const st=S.stages.find(s=>s.id==cur),N=st.nruns||1;if(N<2)return;
+  const has=S.shooters.some(sh=>{const l=runsOf(st.id,sh.id)[N-1];return hasData(l)});
+  const go2=()=>{S.shooters.forEach(sh=>{if(S.runs[cur]&&S.runs[cur][sh.id])S.runs[cur][sh.id]=runsOf(cur,sh.id).slice(0,N-1)});st.nruns=N-1;st.omitRuns=(st.omitRuns||[]).filter(k=>k<N-1);st.fin=(st.fin||[]).filter(k=>k<N-1);cr[cur]=N-2;S.saved=false;save();render()};
+  has?ask('Remove run '+N+' for all shooters?',go2):go2();
+}
+function unfinRuns(){let n=0;S.stages.forEach(st=>{if(st.cadre||(st.off&&st.off.m)||!planTotal(st))return;for(let i=0;i<(st.nruns||1);i++)if(!isFin(st,i)&&S.shooters.some(sh=>hasData(runsOf(st.id,sh.id)[i])))n++});return n}
+function pendingHtml(){const n=unfinRuns();return n?`<div class="card"><b>${n} run${n>1?'s':''} not finalized.</b><div class="hd" style="margin:4px 0 8px">Targets not hit are not counted as misses until a run is finalized, so scores here can be higher than their final values.</div><button class="b" onclick="finalizeAll();save();render()">Finalize all runs</button></div>`:''}
+function finRun(i,on){const st=S.stages.find(s=>s.id==cur);st.fin=(st.fin||[]).filter(k=>k!=i);if(on)st.fin.push(i);S.saved=false;save();render()}
+function finalizeAll(){S.stages.forEach(st=>{if(st.cadre||(st.off&&st.off.m)||!planTotal(st))return;const f=new Set(st.fin||[]);for(let k=0;k<(st.nruns||1);k++)f.add(k);st.fin=[...f]})}
+const BYT={};
+function byTargetHtml(st,sh,r,i){
+  const k=st.id+'|'+sh.id+'|'+i,pl=hitsPlan(st);
+  const det=Array.isArray(st.tg)?st.tg.map((x,j)=>(x.size||x.dist)?'T'+(j+1)+' '+[x.size,x.dist].filter(Boolean).join(', '):'').filter(Boolean).join(' \u00b7 '):'';
+  if(!(BYT[k]||hasTh(r)))return `<div style="margin-top:8px"><button class="b g sm" onclick="byT('${sh.id}',true)">Hits by target</button></div>`;
+  return `<div class="hd" style="margin-top:8px">Hits by target (A hits is calculated from these)</div><div class="g4" style="grid-template-columns:repeat(${Math.min(pl.length,6)},1fr)">${pl.map((q,j)=>`<div><label for="th${sh.id}_${j}">T${j+1} <span class="hd">of ${q}</span></label><input id="th${sh.id}_${j}" class="${thBad(q,(r.th||[])[j])?'inv':''}" inputmode="numeric" value="${esc((r.th||[])[j]??'')}" oninput="setTh('${sh.id}',${j},this.value)"></div>`).join('')}</div>${det?`<div class="hd" style="margin-top:4px">${esc(det)}</div>`:''}<div style="margin-top:6px"><button class="b g sm" onclick="byT('${sh.id}',false)">Clear by target</button></div>`;
+}
+function byT(shId,open){
+  const k=cur+'|'+shId+'|'+cr[cur];
+  if(open){BYT[k]=true;render();return}
+  BYT[k]=false;const i=cr[cur];S.runs[cur]=S.runs[cur]||{};const a=runsOf(cur,shId).slice();while(a.length<=i)a.push({});const {th,...rest}=a[i];a[i]=rest;S.runs[cur][shId]=a;S.saved=false;save();render();
+}
+function setTh(shId,j,v){
+  const st=S.stages.find(s=>s.id==cur),sh=S.shooters.find(s=>s.id==shId),i=cr[cur];
+  S.runs[cur]=S.runs[cur]||{};const a=runsOf(cur,shId).slice();while(a.length<=i)a.push({});
+  const th=[...(a[i].th||[])];while(th.length<=j)th.push('');th[j]=v;a[i]={...a[i],th};S.runs[cur][shId]=a;S.saved=false;save();
+  $('#hf'+shId).innerHTML=hfTxt(st,sh);
+  const el=$('#th'+shId+'_'+j);if(el)el.classList.toggle('inv',thBad(hitsPlan(st)[j],v));
+  const ae=$('#a'+shId);if(ae){const ro=hasTh(a[i]);ae.readOnly=ro;if(ro)ae.value=derA(st,a[i])}
+}
+function omitRun(i,on){const st=S.stages.find(s=>s.id==cur);st.omitRuns=(st.omitRuns||[]).filter(k=>k!=i);if(on)st.omitRuns.push(i);S.saved=false;save();render()}
+function omitDrill(on){S.stages.find(s=>s.id==cur).omit=on;S.saved=false;save();render()}
+
+/* RESULTS */
+function completion(){
+  const sts=S.stages.filter(s=>!s.omit),miss=[];
+  sts.forEach(st=>{const names=S.shooters.filter(sh=>!calc(st,sh)).map(sh=>sh.name);if(names.length)miss.push({st,names})});
+  return{total:sts.length,done:sts.length-miss.length,miss};
+}
+function revealTotal(){
+  const cp=completion(),go2=()=>{finalizeAll();S.revealed=true;save();render()};
+  cp.miss.length?ask(cp.miss.length+' of '+cp.total+' stages have missing scores. Reveal the day total anyway? A shooter with no score on a stage gets 0 for it.',go2):go2();
+}
+function vResults(){
+  if(!S.stages.length)return '<div class="card">No stages yet.</div>';
+  let h=pendingHtml()+S.stages.map(st=>`<h2>${esc(st.name)}${st.omit?' <span class="bad">(omitted from day total)</span>':''}</h2><p class="s">${esc(stDesc(st))}</p><div class="card"><div class="res hd"><span>Shooter</span><span>${noTime(st)?'Points':'Pts / time'}</span><span>${noTime(st)?'Pts':'HF'}</span><span>Score</span></div>`+stageScores(st).map((x,i)=>`<div class="res"><span class="${i==0&&x.score>0?'win':''}">${esc(x.sh.name)}${x.c&&x.c.pn?`<br><span class="hd">${esc(x.c.pn)}</span>`:''}</span><span>${x.c?x.c.pts+(noTime(st)?'':' / '+fmtT(x.c.t)):'\u2014'}</span><span>${x.c?f2(x.c.hf):'\u2014'}</span><b>${f2(x.score)}</b></div>`).join('')+'</div>').join('');
+  h+='<h2>Day total</h2>';
+  const cp=completion();
+  h+=`<div class="card"><b>${cp.done} of ${cp.total} stages fully scored</b>${cp.miss.map(m=>`<div class="hd bad">${esc(m.st.name)}: missing ${m.names.map(esc).join(', ')}</div>`).join('')}</div>`;
+  if(!S.revealed)h+=`<p class="s">Hidden until you reveal it, so standings don\u2019t steer anyone\u2019s effort mid-day. Reveal after every stage is scored.</p><button class="b" onclick="revealTotal()">Reveal day total</button>`;
+  else{
+    const t=totals(),r=S.shooters.map(s=>({s,v:t[s.id]})).sort((a,b)=>b.v-a.v);
+    h+=`<div class="card">${r.map((x,i)=>`<div class="item"><span class="${i==0?'win':''}">${i+1}. ${esc(x.s.name)}</span><b>${f2(x.v)}</b></div>`).join('')}</div>
+    <textarea id="tx" readonly aria-label="Discord summary">${esc(summary(r))}</textarea>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="b" onclick="copyText($('#tx').value)">Copy for Discord</button><button class="b g" onclick="S.revealed=false;save();render()">Hide total</button></div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="b g" onclick="dl('range-day-'+today()+'.csv',dayCsv())">Download Excel file</button><button class="b g" onclick="copyText(dayCsv())">Copy as CSV</button></div>`;
+  }
+  return h+`<h2>Save and finish</h2><p class="s">Save to log keeps your scores on screen. Start new match clears shooters, stages, and scores, but keeps the library and drill log. Omitted drills are not saved to the log.</p>
+  <div class="row" style="flex-wrap:wrap"><button class="b" onclick="saveLog()">Save to log</button><button class="b g" onclick="newDay()">Start new match</button>${S.saved?'<span class="win">Saved to log</span>':''}</div>`;
+}
+function summary(r){
+  let o='**Range Day Results**\n';
+  S.stages.forEach(st=>{o+='\n**'+st.name+'**'+(st.omit?' (omitted from day total)':'')+'\n'+(stDesc(st)?'_'+stDesc(st)+'_\n':'');stageScores(st).forEach(x=>o+=x.sh.name+': '+(x.c?(noTime(st)?'Pts ':'HF ')+f2(x.c.hf)+' \u2192 ':'')+f2(x.score)+(x.c&&x.c.pn?' ['+x.c.pn+']':'')+'\n')});
+  o+='\n**Day total**\n';r.forEach((x,i)=>o+=(i+1)+'. '+x.s.name+': '+f2(x.v)+'\n');return o;
+}
+function dayCsv(){
+  const t=totals();let o='Drill,Details,Shooter,Counted run,Points,Time (s),Hit Factor,Stage Score,Penalties,In day total\n';
+  S.stages.forEach(st=>stageScores(st).forEach(x=>o+=[q(st.name),q(stDesc(st)),q(x.sh.name),x.c?x.c.run:'',x.c?x.c.pts:'',x.c?f2(x.c.t):'',x.c?f2(x.c.hf):'',f2(x.score),q(x.c?x.c.pn:''),st.omit?'no':'yes'].join(',')+'\n'));
+  o+='\nShooter,Day Total\n';S.shooters.forEach(s=>o+=q(s.name)+','+f2(t[s.id])+'\n');return o;
+}
+function saveLog(){
+  finalizeAll();const d=today();S.mid=S.mid||uid();S.log=S.log.filter(l=>l.m!=S.mid);
+  S.stages.filter(st=>!st.omit).forEach(st=>S.shooters.forEach(sh=>{
+    const c=calc(st,sh);if(!c)return;
+    S.log=S.log.filter(l=>!(l.m==S.mid&&l.st==st.name&&l.sh==sh.name));
+    S.log.push({d,m:S.mid,st:st.name,sh:sh.name,hf:c.hf,pts:c.pts,t:c.t,p:stDesc(st),pn:c.pn});
+  }));
+  S.saved=true;save();render();
+}
+function newDay(){const m=(S.saved?'Start a new match? Scores are saved to the log.':'Start a new match? These scores are NOT saved to the log yet.')+' This clears all shooters, stages, and scores. The library and drill log are kept.';ask(m,()=>{S.shooters=[];S.stages=[];S.runs={};S.revealed=false;S.saved=false;S.mid=uid();cur=null;cr={};ed=null;save();go('Setup')})}
+
+/* LOG */
+function logCsv(){return 'Date,Drill,Details,Shooter,Points,Time (s),Hit Factor,Penalties\n'+[...S.log].sort(byDate).map(l=>[l.d,q(l.st),q(l.p??''),q(l.sh),l.pts??'',l.t!=null?f2(l.t):'',l.hf.toFixed(3),q(l.pn??'')].join(',')).join('\n')}
+function logDiscord(){let o='**Drill Log**\n';[...new Set(S.log.map(l=>l.st))].forEach(n=>{const pd=[...S.log].reverse().find(l=>l.st==n&&l.p);o+='\n**'+n+'**\n'+(pd?'_'+pd.p+'_\n':'');[...new Set(S.log.filter(l=>l.st==n).map(l=>l.sh))].forEach(p=>{o+=p+': '+S.log.filter(l=>l.st==n&&l.sh==p).sort(byDate).map(x=>x.d+' '+f2(x.hf)+(x.pn?' ['+x.pn+']':'')).join(', ')+'\n'})});return o}
+function clearLog(){ask('Delete the entire drill log? This cannot be undone. Export it first if you want a copy.',()=>{S.log=[];save();render()})}
+function logTools(){return `<div class="card"><b>Export or clear</b><div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="b g" onclick="dl('drill-log.csv',logCsv())">Download Excel file</button><button class="b g" onclick="copyText(logCsv())">Copy as CSV</button><button class="b g" onclick="copyText(logDiscord())">Copy for Discord</button></div><div class="row" style="margin-top:8px;justify-content:space-between"><button class="b g bad" onclick="clearLog()">Clear log</button></div></div>`}
+function vLog(){
+  if(!S.log.length)return '<div class="card">Nothing logged yet. After a match, use Save to log in Results. Raw HF is the number to track over time. You can also import a saved history in the Data tab.</div>';
+  const names=[...new Set(S.log.map(l=>l.st))];
+  return logTools()+names.map(n=>{
+    const sh=[...new Set(S.log.filter(l=>l.st==n).map(l=>l.sh))],pd=[...S.log].reverse().find(l=>l.st==n&&l.p);
+    return `<h2>${esc(n)}</h2>${pd?`<p class="s">${esc(pd.p)}</p>`:''}`+sh.map(p=>{
+      const e=S.log.filter(l=>l.st==n&&l.sh==p).sort(byDate),best=Math.max(...e.map(x=>x.hf));
+      const first=e[0].hf,last=e[e.length-1].hf,ch=e.length>1&&first>0?(last-first)/first*100:null;
+      return `<div class="card"><b>${esc(p)}</b> <span class="hd">best ${f2(best)}</span>${ch!==null?`<div class="${ch>=0?'win':'bad'}" style="margin-top:4px">${ch>=0?'+':''}${ch.toFixed(0)}% from first to latest (${f2(first)} to ${f2(last)})</div>`:''}<div class="hd" style="margin-top:4px">${e.map((x,i)=>`${x.d}: <span class="${x.hf==best?'win':''}">${f2(x.hf)}</span>${i?` (${x.hf>=e[i-1].hf?'+':''}${f2(x.hf-e[i-1].hf)})`:''}${x.pn?' \u2014 '+esc(x.pn):''}`).join('<br>')}</div></div>`}).join('');
+  }).join('');
+}
+
+/* GUIDE */
+function vGuide(){
+  const sec=(t,b,o)=>`<details class="card" ${o?'open':''}><summary><b>${t}</b></summary>${b}</details>`;
+  return `<h2>Match Building Guide</h2><p class="s">How to design, set up, run, and track a range day. Tap a section to open it.</p><div class="card"><b>Test the timer alarm</b><p class="s" style="margin:4px 0 8px">Do this before the first shooter. Sound and vibration vary by phone, so test on the device you will use at the range.</p><button class="b" onclick="testAlarm()">Play test alarm</button> <span class="alarmMsg hd"></span></div>`
+  +sec('1. Plan the match',`<ol><li><b>Mix stage types.</b> Include speed-heavy close stages and precision-heavy distance stages so no single skill dominates.</li><li><b>Scale scoring zones to distance and difficulty.</b> A 10-yard pistol A-zone and a 200-yard rifle A-zone should not be the same size. Keep long range targets at a 1 MOA absolute minimum.</li><li><b>Fix the round count and require engagement.</b> Every target must be engaged. Unengaged targets count as misses.</li><li><b>Agree on runs before anyone shoots.</b> Decide how many runs each shooter gets on a drill (or agree on extras as needed), and which one counts: best, last, or all combined.</li><li><b>Decide who keeps score.</b> The app doesn't cap runs, so the scorekeeper holds the line on that agreement.</li></ol>`,true)
+  +sec('2. Scoring quick reference',`<p>Each stage is scored on its own, then stage scores are added up for the match.</p><ul><li><b>Hit Factor (HF)</b> = stage points ÷ time (seconds)</li><li><b>Stage Score</b> = 100 × (your HF ÷ stage winner's HF)</li><li><b>Match Score</b> = sum of all stage scores (highest wins)</li></ul><p>The stage winner always gets 100. Everyone else gets a percentage of that. Every stage is worth the same, so no single drill can sweep the day, and the margin of victory matters, not just the rank.</p><ul><li>Top hit (A-zone): 5</li><li>Subpar hit (lower zone): 2</li><li>Miss: 0, plus a −5 penalty</li><li>Unengaged target (no shots fired): counts as a miss. When a stage has Targets set, the app counts targets not hit as misses once the run is finalized</li><li>Each extra shot over the max round count: no points, −5</li></ul><p>Stage points cannot go below zero.</p><p><b>Worked example.</b> 10-round stage, maximum 50 points.</p><table><tr><th>Shooter</th><th>Pts</th><th>Time</th><th>HF</th><th>Score</th></tr><tr><td>Kevin</td><td>38</td><td>9.5 s</td><td>4.00</td><td>100.0</td></tr><tr><td>Ryan</td><td>42</td><td>12.0 s</td><td>3.50</td><td>87.5</td></tr><tr><td>JD</td><td>30 (one miss penalty)</td><td>10.0 s</td><td>3.00</td><td>75.0</td></tr></table><p>Kevin won by being faster, even though Ryan hit better. Ryan's stage score is (3.50 ÷ 4.00) × 100 = 87.5.</p>`)
+  +sec('3. Build each stage',`<p>Fill in only what applies.</p><ul><li><b>Name and notes:</b> distance, shooting position, start position.</li><li><b>Max rounds:</b> going over costs −5 per extra shot.</li><li><b>Targets:</b> add each target on the stage screen with Add target. Each target has optional size and distance notes and the number of hits it needs (1 by default). The app uses them to count targets not hit as misses when a run is finalized. On stages where a target needs more than one hit, the Score tab offers Hits by target.</li><li><b>Time limit and floor:</b> see Time rules.</li><li><b>Which run counts:</b> best, last, or all combined (total points ÷ total time).</li><li><b>Scored factors:</b> hits always count, and time counts by default. Subpar hits, misses, extra shots, the time floor, and the time limit are optional per stage. Turn time off for PRS-style stages scored on hits within the time limit.</li><li><b>Progressive Hit Scoring (PHS):</b> a per-stage option. 4 points possible per target: a first-round impact scores 3, second-round 2, third-round 1, and an optional follow-up (F) impact adds 1. Shots after the time limit score 0, and time does not otherwise count.</li></ul><p><b>Long range stages.</b> LR stages should not penalize misses. Cap shots fired and time instead: leave misses unticked, and set a max round count and a time limit.</p>`)
+  +sec('4. Time rules',`<ul><li><b>Time floor.</b> Set a floor (for example, 1.5 seconds on short stages). Any time below it scores as the floor, so a lucky fast run can't skew the ratio. It just prevents egregious HF shifts, such as someone finishing a full minute faster on a 2-minute drill by luck. A floor is hard to set for longer stages or new drills, so play it by ear.</li><li><b>Time limit.</b> Shooters stop when time runs out. Any target not hit by the limit counts as a miss, and a time over the limit scores as the limit. There is no time penalty.</li><li><b>PRS-style stages.</b> Turn time off. The stage is scored on points only: the hits made within the time limit. Recording time is optional.</li><li><b>Precision rifle stages.</b> Set a time limit plus the minimum time floor to prevent HF skew.</li></ul>`)
+  +sec('5. Anti-gaming checklist',`<ul><li>Round counts are fixed and every target must be engaged.</li><li>Extra shot and miss penalties are on for close stages. Spraying at a hard target doesn't work, since a miss costs you the points you didn't earn plus the penalty.</li><li>Floor and time cap are set where needed.</li><li>Scored runs are declared in advance: how many, and which one counts.</li></ul>`)
+  +sec('6. Set up the match in the app',`<ol><li><b>Menu:</b> tap the button in the upper left to open the page menu.</li><li><b>Setup:</b> add the shooters (tap Shooters to collapse the list), then tap Add stage to design each stage.</li><li><b>Stage screen:</b> name the stage, set its options, and add each target with Add target. Each target has an optional size and distance and the number of hits it needs. Factors start unticked (except Time), so tick the ones you want. A time limit, floor, or max round count does nothing unless its factor is ticked. Tap Add stage when you are done.</li><li><b>Library:</b> new stages are saved to the stage library, where you can sort them into your own categories. When you make a new stage you can start from a library stage.</li><li><b>Match library:</b> on the Library page, name the match and tap Save match. Later, Load adds all its stages (and shooters, if you included them) in one tap. Export shares a saved match, and the Data tab imports it.</li><li><b>Share the match:</b> on Setup, Copy for Discord or Download text file sends shooters an outline of the drills and scoring.</li><li><b>Time entry:</b> type seconds (95) or minutes:seconds (1:35.5). In the time limit and floor fields, a plain 30 means 30 seconds.</li></ol>`)
+  +sec('7. Run the match',`<ol><li><b>Score tab:</b> pick a stage and enter each shooter's hits and time. Warnings flag extra shots, missing rounds, and over-limit times.</li><li><b>Extra runs:</b> when everyone has finished a run, tap Start next run. It applies to all shooters and never starts on its own. The run buttons at the top let you go back.</li><li><b>Flawed drill?</b> Omit the run, or the whole drill, from the day total.</li><li><b>Entry checks.</b> Hits, misses, and extra shots must be whole numbers, 0 or more. Times must be positive seconds or m:ss. A run with an invalid entry is highlighted and left out of scoring until fixed. PHS hit counts can't exceed the stage's target count.</li><li><b>Finalizing runs:</b> a run is finalized when you tap Start next run, tick Finalize run, reveal the day total, or save to the log. At that point every target not hit counts as a miss, so you only enter misses for shots that were fired.</li><li><b>Shot recorder (optional):</b> open the Shot recorder on the Score tab, choose the shooter, and press Start. Set a start delay of 0 to 10 seconds, and tick Randomize delay to wait a random time between 1 second and the delay. After the delay a start beep sounds, and the recorder listens through the microphone and records each shot with its time from the beep and its split. Tap the x beside a shot to remove a false detection. Set the sensitivity so a shot crosses the red line on the meter. It needs microphone permission and works when the app is opened from its web address (installed or in the browser), not from a saved file.</li><li><b>Keep standings quiet.</b> Don't post standings or running totals during the day.</li></ol>`)
+  +sec('8. After the match',`<ol><li><b>Post results in order:</b> individual drill results first (HF and stage score for each drill), then the day total after the final stage is scored. The app keeps the day total hidden until you tap Reveal day total. Results shows how many stages are fully scored and warns before you reveal an incomplete match.</li><li><b>Save to log</b> records each shooter's counted run by drill: shooter, date, and raw HF. Omitted drills aren't saved.</li><li><b>Export</b> from Results or Log: Copy for Discord, Copy as CSV, or Download Excel file. Exports include the drill name, parameters, notes, and penalties applied.</li><li><b>Start new match</b> clears shooters, stages, and scores. The library and drill log stay.</li><li><b>Back up regularly.</b> The Data tab exports and imports your setup, library, and history, and Download next to Everything saves a full backup you can keep in Google Drive. Data lives on this phone only, so a cleared browser can wipe it.</li></ol><p><b>Tracking over time.</b> Raw HF is the number to track. Stage scores (the 0-100 percentages) only compare shooters on the same day. When you repeat a drill, compare against your own previous HF. The Log tab matches drills by name, so keep names identical.</p><p>The day total is optional bragging rights. The drill log is what matters.</p>`)
+}
+/* DATA */
+function pack(kind){const d={setup:{shooters:S.shooters,stages:S.stages},lib:{lib:S.lib},matchlib:{matchLib:S.matchLib||[]},log:{log:S.log},all:S};return JSON.stringify({app:'rds',v:1,kind,data:d[kind]},null,1)}
+function exp(kind,mode){const j=pack(kind);S.lastExport=today();save();mode=='copy'?copyText(j):dl('rds-'+kind+'-'+today()+'.json',j,'application/json')}
+function mergeMatch(d,done){
+  const sm={},hm={},jobs=[],stg=[...(d.stages||[])];
+  const blank=r=>!hasData(r);
+  const norm=r=>ALLK.map(k=>k=='t'?parseT(r&&r[k]):+(r&&r[k])||0).join('|');
+  const key=s=>stDesc({...s,omitRuns:[]});
+  const next=()=>{const jb=jobs.shift();if(!jb){save();render();if(done)done();return}
+    if(jb.kind==='conflict'){const f=r=>runKeys(jb.st).map(k=>k+' '+(r[k]||0)).join(', ');choose(jb.sh.name+' / '+jb.st.name+': run '+(jb.i+1)+' has different scores on the two phones.\nYours: '+f(jb.loc[jb.i])+'\nTheirs: '+f(jb.r),['Use theirs','Keep mine','Add as an extra run'],c=>{if(c==0)jb.loc[jb.i]=jb.r;else if(c==2){jb.loc.push(jb.r);jb.st.nruns=Math.max(jb.st.nruns||1,jb.loc.length)}next()});return}
+    choose(jb.sh.name+' / '+jb.st.name+': an imported run has the same scores as run '+(jb.j+1)+' ('+runKeys(jb.st).map(k=>k+' '+(jb.r[k]||0)).join(', ')+'). Merge it into the existing run, add it as a separate run, or drop it?',['Merge into existing','Add as separate run','Drop imported run'],i=>{if(i==1){jb.loc.push(jb.r);jb.st.nruns=Math.max(jb.st.nruns||1,jb.loc.length)}next()})};
+  const runs=()=>{
+    (d.shooters||[]).forEach(is=>{let sh=S.shooters.find(s=>s.name==is.name);if(!sh){sh={id:uid(),name:is.name};S.shooters.push(sh)}hm[is.id]=sh});
+    Object.keys(d.runs||{}).forEach(sid=>{const st=sm[sid];if(!st)return;Object.keys(d.runs[sid]).forEach(hid=>{const sh=hm[hid];if(!sh)return;
+      const v=d.runs[sid][hid],inc=Array.isArray(v)?v:[v];
+      S.runs[st.id]=S.runs[st.id]||{};
+      const loc=S.runs[st.id][sh.id]=runsOf(st.id,sh.id).slice(),had=loc.some(r=>!blank(r));
+      inc.forEach((r,i)=>{if(blank(r))return;
+        const j=loc.findIndex(l=>!blank(l)&&norm(l)==norm(r));
+        if(j>=0){jobs.push({st,sh,r,j,loc});return}
+        if(blank(loc[i])){loc[i]=r;return}
+        jobs.push({kind:'conflict',st,sh,r,i,loc})});
+      st.nruns=Math.max(st.nruns||1,loc.length)})});
+    S.saved=false;next();
+  };
+  const stage=()=>{
+    const is=stg.shift();if(!is)return runs();
+    const e=S.stages.find(s=>s.name==is.name);
+    if(!e){const st={...is,id:uid(),omitRuns:[...(is.omitRuns||[])],fin:[],nruns:1};S.stages.push(st);sm[is.id]=st;return stage()}
+    if(key(e)==key(is)){sm[is.id]=e;return stage()}
+    const dup=S.stages.find(s=>s.name==is.name+' (imported)'&&key(s)==key(is));
+    if(dup){sm[is.id]=dup;return stage()}
+    choose('"'+is.name+'" has different settings in the imported match.\nYours: '+(key(e)||'no settings')+'\nImported: '+(key(is)||'no settings'),['Keep mine','Use imported','Keep both'],i=>{
+      if(i==0)sm[is.id]=e;
+      else if(i==1){Object.assign(e,{...is,id:e.id,nruns:e.nruns,omit:e.omit,omitRuns:e.omitRuns});sm[is.id]=e}
+      else{const st={...is,id:uid(),name:is.name+' (imported)',omitRuns:[...(is.omitRuns||[])],nruns:1};S.stages.push(st);sm[is.id]=st}
+      stage()});
+  };
+  stage();
+}
+function imp(txt){
+  let o;try{o=JSON.parse(txt)}catch(e){return msg('Not a valid backup')}
+  if(!isO(o)||o.app!='rds'||!isO(o.data))return msg('Not a Range Day backup');
+  const k=o.kind;let d=o.data;
+  if(k=='all'||k=='setup')d=cleanState(d);else if(k=='lib')d={lib:arrO(d.lib).map(cleanStage)};else if(k=='log')d={log:arrO(d.log).filter(x=>x.st!=null&&x.sh!=null)};else if(k=='match')d={match:isO(d.match)?cleanMatch(d.match):null};else if(k=='matchlib')d={matchLib:arrO(d.matchLib).map(cleanMatch)};
+  if(k=='lib')mergeLib(d.lib,()=>msg('Library imported'));
+  else if(k=='match')mergeMatchLib([d.match],()=>msg('Match imported'));
+  else if(k=='matchlib')mergeMatchLib(d.matchLib,()=>msg('Match library imported'));
+  else if(k=='log'){mergeLog(d.log);save();render();msg('History imported')}
+  else if(k=='setup'||k=='all')choose('Load this match into the current one? Merge adds missing shooters, drills, and runs, and asks about runs with identical scores. Replace swaps in the imported match. Your library and history are never replaced.',['Merge with current match','Replace current match','Cancel'],i=>{
+    if(i==0){if(k=='all')mergeLog(d.log);mergeMatch(d,()=>k=='all'?mergeLib(d.lib,()=>mergeMatchLib(d.matchLib,()=>go('Setup'))):go('Setup'))}
+    else if(i==1){const rep=()=>{if(k=='all')mergeLog(d.log);S.shooters=d.shooters||[];S.stages=d.stages||[];S.runs=k=='all'?d.runs||{}:{};S.revealed=false;S.saved=false;S.mid=d.mid||uid();cr={};save();k=='all'?mergeLib(d.lib,()=>mergeMatchLib(d.matchLib,()=>go('Setup'))):go('Setup')};(S.shooters.length||S.stages.length)?ask('Replace the current match? Its shooters, stages, and all scores will be discarded'+(S.saved?'.':' and are NOT saved to the log yet.'),rep):rep()}});
+  else msg('Unknown backup type');
+}
+function loadMatch(id){
+  const m=(S.matchLib||[]).find(x=>x.id==id);if(!m)return;
+  const copy=s=>({...s,id:uid(),nruns:1,omit:false,omitRuns:[],fin:[]});
+  const addAll=()=>{m.stages.forEach(s=>{if(!S.stages.some(x=>x.name==s.name))S.stages.push(copy(s))});(m.shooters||[]).forEach(n=>{if(!S.shooters.some(x=>x.name==n))S.shooters.push({id:uid(),name:n})});S.saved=false;save();go('Setup');msg('Match loaded')};
+  const repl=()=>{S.stages=m.stages.map(copy);S.shooters=(m.shooters||[]).map(n=>({id:uid(),name:n}));S.runs={};S.revealed=false;S.saved=false;S.mid=uid();cr={};save();go('Setup');msg('Match loaded')};
+  if(!S.shooters.length&&!S.stages.length)return repl();
+  choose('Load "'+m.name+'" ('+m.stages.length+' stage'+(m.stages.length==1?'':'s')+') into the current match?',['Add to current match','Replace current match','Cancel'],i=>{
+    if(i==0)addAll();
+    else if(i==1)ask('Replace the current match? Its shooters, stages, and all scores will be discarded'+(S.saved?'.':' and are NOT saved to the log yet.'),repl)});
+}
+function delMatch(id){ask('Delete this match from the match library? Your drill log is not affected.',()=>{S.matchLib=(S.matchLib||[]).filter(x=>x.id!=id);save();render()})}
+function exportMatch(id){
+  const m=(S.matchLib||[]).find(x=>x.id==id);if(!m)return;
+  const j=JSON.stringify({app:'rds',v:1,kind:'match',data:{match:m}},null,1),nm='rds-match-'+m.name.replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'-'+today()+'.json';
+  choose('Export "'+m.name+'"',['Copy','Download file','Cancel'],i=>{if(i==0)copyText(j);else if(i==1)dl(nm,j,'application/json')});
+}
+function mergeMatchLib(a,done){
+  const todo=[...(a||[])].filter(m=>m&&m.name);
+  const key=m=>(m.stages||[]).map(s=>s.name+':'+stDesc(s)).join('|')+'#'+(m.shooters||[]).join(',');
+  const next=()=>{
+    const m=todo.shift();
+    if(!m){save();render();if(done)done();return}
+    S.matchLib=S.matchLib||[];
+    const c={...m,stages:m.stages||[],shooters:m.shooters||[]};
+    const e=S.matchLib.find(x=>x.name==c.name);
+    if(!e){S.matchLib.push({...c,id:uid()});return next()}
+    if(key(e)==key(c)||S.matchLib.some(x=>x.name==c.name+' (imported)'&&key(x)==key(c)))return next();
+    choose('"'+c.name+'" is already in your match library with different stages or settings.\nYours: '+e.stages.length+' stages\nImported: '+c.stages.length+' stages',['Update to imported','Keep both','Skip'],i=>{
+      if(i==0)Object.assign(e,{...c,id:e.id});
+      else if(i==1)S.matchLib.push({...c,id:uid(),name:c.name+' (imported)'});
+      next()});
+  };
+  next();
+}
+function mergeLib(a,done){
+  const todo=[...(a||[])];
+  const next=()=>{
+    const s=todo.shift();
+    if(!s){save();render();if(done)done();return}
+    const e=S.lib.find(l=>l.name==s.name);
+    if(!e){S.lib.push({...s,id:uid()});return next()}
+    if(stDesc(e)==stDesc(s)||S.lib.some(l=>l.name==s.name+' (imported)'&&stDesc(l)==stDesc(s)))return next();
+    choose('"'+s.name+'" is already in your library with different settings.\nYours: '+(stDesc(e)||'no settings')+'\nImported: '+(stDesc(s)||'no settings'),['Update to imported','Keep both','Skip'],i=>{
+      if(i==0)Object.assign(e,{...s,id:e.id});
+      else if(i==1)S.lib.push({...s,id:uid(),name:s.name+' (imported)'});
+      next()});
+  };
+  next();
+}
+function mergeLog(a){(a||[]).forEach(e=>{if(!S.log.some(l=>l.d==e.d&&l.st==e.st&&l.sh==e.sh&&(l.m==e.m||Math.abs((l.hf||0)-(e.hf||0))<0.0005)))S.log.push(e)})}
+function impFile(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>imp(r.result);r.readAsText(f)}
+function eraseAll(){ask('Erase everything stored by this app on this device? This cannot be undone.',()=>{S=BLANK();DRAFT=null;cur=null;cr={};try{localStorage.removeItem('rds');localStorage.removeItem('rds_timers')}catch(e){}save();go('Setup');msg('All app data erased')})}
+function vData(){
+  const row=(k,l)=>`<div class="item" style="flex-wrap:wrap"><span>${l}</span><span class="row"><button class="b g sm" onclick="exp('${k}','copy')">Copy</button><button class="b g sm" onclick="exp('${k}','file')">Download</button></span></div>`;
+  return `<h2>Backup and share</h2><p class="s">Exports are JSON files. Download next to Everything saves a full backup, so keep that file somewhere safe, like Google Drive. Copy or Download on any item also works for sending it to a friend.</p>
+  <div class="card">${row('setup','Match setup (shooters, drills)')}${row('lib','Stage library')}${row('matchlib','Match library (saved matches)')}${row('log','Score history')}${row('all','Everything, including current scores')}</div>
+  <h2>Import</h2><p class="s">Choose a saved file or paste its text. Your drill library and score history are never replaced. Imported drills and results are merged in, and anything already in the log is skipped. If you already have a drill with the same name but different settings, you're asked whether to update it, keep both, or skip it. When you import Match setup or Everything, you choose to merge it into the current match (runs are compared, and identical ones are confirmed with you) or replace the current match. During a merge, drills with the same name but different settings ask which settings to keep. Saved matches merge into your match library the same way.</p>
+  <input type="file" aria-label="Choose a backup file" accept=".json,application/json" onchange="impFile(this)"><textarea id="imp" aria-label="Backup text to import" placeholder="Paste backup text here" style="margin-top:8px"></textarea>
+  <div class="row" style="margin-top:8px"><button class="b" onclick="imp($('#imp').value)">Import</button></div>
+  <h2>Erase all app data</h2><p class="s">Deletes the current match, both libraries, and your history from this device. Export a backup first.</p><button class="b g bad" onclick="eraseAll()">Erase all app data</button>
+  <h2>Storage</h2><p class="s">${P?'This browser has marked the data as persistent. ':'The browser has not marked this data as persistent. '}It is still lost if you clear site data or uninstall Chrome, so export your history now and then.${S.lastExport?' Last export: '+S.lastExport+'.':' You have not exported yet.'}</p>`;
+}
+loadTimers();render();
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+</script></body></html>

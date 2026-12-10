@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.0.0: Menu, Match Setup, stage screen, categorized library
+
+First release under the current numbering (major.minor.patch). Earlier builds were numbered v1.5 to v7.0 and are kept below for history.
+
+- Pages open from a menu button in the upper left instead of a tab strip. Setup is now the Match Setup page and shows only shooters (collapsible), the stage list, Add stage, and Share the match.
+- Stage screen, opened by Add stage or Edit, holds all stage design. Build targets one at a time with Add target, each with hits needed and optional size and distance. Progressive Hit Scoring sits below the run-rule dropdown. Library stages are offered only when making a new stage.
+- Library page for the stage library and the match library, with your own collapsible categories.
+- The Score page shows stage notes on their own line.
+- Editing a stage no longer overwrites its library copy unless you tick the box.
+- Safeguards: damaged saved or imported data no longer breaks launch, and the Data tab has Erase all app data. A banner appears if saving fails. Duplicate shooter and stage names are blocked. Results warns about unfinalized runs and can finalize them. Merging asks what to do when the same run has different scores on two phones. Deleting a shooter removes their runs. Start next run needs scores first. Save to log clears results that were later removed. CSV exports are protected against spreadsheet formulas. The screen stays awake while a timer or the shot recorder runs, and the app reopens on the last page. Larger touch targets and labels for screen readers.
+
+## Earlier builds (v1.5 to v7.0)
+
+These used a different numbering scheme and are kept below, newest first.
+
 ## v7.0: Automatic unengaged misses, hits per target, shot recorder start delay
 
 - Unengaged targets are now counted as misses automatically when a run is finalized. A run is finalized when you tap Start next run, tick Finalize run, reveal the day total, or save to the log. This applies to stages with Targets set and misses scored. You now enter Miss only for shots that were fired and missed.

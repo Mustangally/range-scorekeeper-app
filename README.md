@@ -22,30 +22,31 @@ It works with no signal once it has loaded once.
 
 ## Run a range day in 5 steps
 
-The tabs along the top go in order: **Setup → Score → Results → Log → Data → Guide**.
+Open the page menu with the **☰ button** in the upper left. The pages go in order: **Setup → Score → Results → Log → Library → Data → Guide**.
 
-### 1. Setup tab: add shooters
-Type each name and tap **Add shooter**.
+### 1. Setup page: add shooters
+Open **Setup** (the Match Setup page). Type each name under **Shooters** and tap **Add shooter**. Tap **Shooters** to collapse the list.
 
-### 2. Setup tab: add stages
-Give each drill a name and fill in only what applies:
+### 2. Setup page: add stages
+Tap **Add stage**. This opens the stage screen. Give the stage a name and fill in only what applies:
 
 | Field | What it does |
 |---|---|
 | Max rounds | Shots allowed. Extras can cost −5 each. |
-| Targets | How many targets the stage has. |
-| Hits per target | One number for every target (2), or a list for different targets (1,1,1,2). A list sets the number of targets. |
 | Time limit | When the shooter must stop. |
 | Floor | Fastest time that will count. |
 | If a shooter has several runs | Best run, last run, or all runs combined. |
+| Progressive Hit Scoring (PHS) | Optional scoring mode worth up to 4 points per target (see below). |
 
 Time can be typed as seconds (`95`) or minutes:seconds (`1:35.5`).
 
 **Then tick the "Scored factors" you want.** Hits and time count by default. Subpar, misses, extra shots, floor and limit are all **off until you tick them**, and a limit or floor you type in does nothing if its box isn't ticked.
 
-Tap **Add stage**. New stages are saved to your **Stage library** automatically, so you can reuse them later.
+**Add your targets.** Tap **Add target** for each target. Each target has **Hits needed** (1 by default) and optional **Size** and **Distance** notes. **Copy** duplicates a target. With targets added, the app counts targets a shooter didn't hit as misses once a run is finalized.
 
-> **Shortcut:** once your stages are in, type a name under **Match library** and tap **Save match**. Next time, tap **Load** to bring back the whole setup in one go.
+Tap **Add stage**. New stages are saved to your **Stage library** automatically (untick *Save to the stage library* to skip it). When you build another stage later, open **Start from a library stage** to reuse one.
+
+> **Shortcut:** open the **Library** page, name the match, and tap **Save match**. Next time, tap **Load** to bring back the whole setup in one go. You can sort saved stages and matches into your own categories there.
 
 ### 3. Score tab: enter results
 1. Pick the stage from the dropdown.
@@ -113,7 +114,7 @@ Everything is stored **on your phone only**. Clearing browser data or uninstalli
 2. Next to **Everything**, tap **Download** and keep the file somewhere safe (such as Google Drive).
 3. To restore or combine data from another phone, use **Import**. Your library and history are merged, never overwritten, and you're asked before anything conflicts.
 
-To share a match with friends, use **Share the match** (Setup tab) to send an outline of the drills and scoring, or **Export** a saved match so they can import it.
+To share a match with friends, use **Share the match** (Setup tab) to send an outline of the drills and scoring, or **Export** a saved match (Library page) so they can import it.
 
 ---
 
@@ -134,12 +135,13 @@ To share a match with friends, use **Share the match** (Setup tab) to send an ou
 **Files**
 - `index.html` is always the latest version, and is the page GitHub Pages serves.
 - `manifest.webmanifest`, `sw.js`, and `icons/` make it installable and offline-capable.
-- `versions/range-scorekeeper-vX.Y.html` is every preserved version, one file each.
-- Each version is also a git tag (`v1.5`, `v2.0`, and so on), so `git checkout v4.0` shows that version.
+- `versions/range-scorekeeper-vX.Y.Z.html` is every release, one file each. Builds numbered v1.5 to v7.0 (the earlier numbering) are in `versions/legacy/`.
+- Each release is also a git tag (`v1.0.0`, `v1.1.0`, and so on), so `git checkout v1.0.0` shows that version. The earlier numbering is kept as the tags `legacy-v1.5` to `legacy-v7.0`.
 - [`CHANGELOG.md`](CHANGELOG.md) lists what changed in each version, newest first.
 
-**Versioning rules**
-- **Major (X):** a change to scoring rules, to how data is saved, or to how the app is delivered and installed, where it could change old results, break old exports, or move where data lives.
-- **Minor (Y):** a new feature, a screen or wording change, or a fix that leaves existing scoring and saved data alone.
+**Versioning rules** (`major.minor.patch`)
+- **Major (X):** only when old backups or saved data would stop loading.
+- **Minor (Y):** a new feature or screen, or a change in how something behaves or scores.
+- **Patch (Z):** bug fixes, wording, and layout tweaks.
 
-**About the history.** Versions 1.0 to 1.4 were not preserved, so history starts at v1.5. Versions 2.0 and 4.0 were rebuilt by replaying the recorded changes onto the preceding snapshot. The 3.x series is represented by its final snapshot (v3.2). Snapshots are kept exactly as they were, so version labels appear inside the page only from v4.2 onward. The filename carries the version for earlier ones. Until v5.1 the latest file was named `range-scorekeeper.html`; from v6.0 it is `index.html`. Commit dates show when this repository was created, not when each version was made.
+**About the history.** v1.0.0 is the first release under this numbering. Earlier builds were numbered v1.5 to v7.0 with a different scheme, and are kept for reference as `legacy-v…` tags and in `versions/legacy/`. Versions 1.0 to 1.4 of that older line were not preserved. Commit dates show when this repository was created, not when each version was made.
